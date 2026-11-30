@@ -885,6 +885,10 @@
       {
         "fileMatch": "**/input/tests/config.jsonc",
         "url": "./schemas/cql-config.schema.json"
+      },
+      {
+        "fileMatch": "**/input/tests/config.json",
+        "url": "./schemas/cql-config.schema.json"
       }
     ],
     "configurationDefaults": {
