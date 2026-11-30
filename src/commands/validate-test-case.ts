@@ -157,6 +157,16 @@ export function registerValidateOnSave(context: ExtensionContext): void {
       const testConfig = loadTestConfig(cqlPaths.testConfigPath);
       if (!testConfig.validation?.onSave) return;
 
+      // WORKAROUND(cql-language-server <= 5.1.0): a suite-level file (e.g. the Group) would expand
+      // to the whole suite on every save, and the LS cannot check suite-level files anyway.
+      const expanded = expandSuiteTarget(Uri.file(parentDir));
+      if (
+        expanded.length !== 1 ||
+        normalizeTestCaseKey(expanded[0]) !== normalizeTestCaseKey(parentDir)
+      ) {
+        return;
+      }
+
       const existingTimer = saveDebounceTimers.get(parentDir);
       if (existingTimer) {
         clearTimeout(existingTimer);
@@ -216,6 +226,111 @@ export function resolveValidationTarget(uri: Uri): Uri {
     // unreadable or invalid JSON: validate the folder so the LS reports it in context
   }
   return Uri.file(path.dirname(fsPath));
+}
+
+/** Folder names the LS reserves; never treated as test case folders. */
+const RESERVED_SUITE_SUBDIRS = new Set(['results', 'shared', '__MACOSX', '.git', '.cql-debug']);
+
+function isPatientResource(resource: unknown): boolean {
+  return (resource as { resourceType?: unknown } | undefined)?.resourceType === 'Patient';
+}
+
+function readJson(filePath: string): unknown {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+  } catch {
+    return undefined;
+  }
+}
+
+/** How many folder levels below the target `expandSuiteTarget` will descend. */
+const MAX_SUITE_DEPTH = 5;
+
+function listDir(dir: string): fs.Dirent[] | undefined {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return undefined;
+  }
+}
+
+function isJsonFile(entry: fs.Dirent): boolean {
+  return entry.isFile() && entry.name.toLowerCase().endsWith('.json');
+}
+
+/** True when a JSON file directly in the folder holds a Patient (top-level or inside a Bundle). */
+function holdsPatient(dir: string, entries: fs.Dirent[]): boolean {
+  for (const entry of entries) {
+    if (!isJsonFile(entry)) continue;
+    const parsed = readJson(path.join(dir, entry.name)) as
+      | { resourceType?: unknown; entry?: { resource?: unknown }[] }
+      | undefined;
+    if (!parsed) continue;
+    if (isPatientResource(parsed)) return true;
+    if (
+      parsed.resourceType === 'Bundle' &&
+      Array.isArray(parsed.entry) &&
+      parsed.entry.some(e => isPatientResource(e?.resource))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Case folders at or below `dir` (sorted), or `[]` when none were found. */
+function collectCaseFolders(dir: string, entries: fs.Dirent[], depth: number): string[] {
+  if (holdsPatient(dir, entries)) return [dir];
+  if (depth >= MAX_SUITE_DEPTH) return [];
+
+  const result: string[] = [];
+  const subdirs = entries
+    .filter(
+      e => e.isDirectory() && !e.name.startsWith('.') && !RESERVED_SUITE_SUBDIRS.has(e.name),
+    )
+    .map(e => e.name)
+    .sort();
+  for (const name of subdirs) {
+    const sub = path.join(dir, name);
+    const subEntries = listDir(sub);
+    if (!subEntries) continue;
+    const nested = collectCaseFolders(sub, subEntries, depth + 1);
+    if (nested.length > 0) {
+      result.push(...nested);
+    } else if (subEntries.some(isJsonFile)) {
+      // JSON but no Patient: still a test case, so the LS reports it (e.g. ERR_NO_PATIENT)
+      result.push(sub);
+    }
+  }
+  return result;
+}
+
+/**
+ * Expands a suite (or any folder above test cases) into its test case folders so each can be
+ * validated on its own.
+ *
+ * A folder is a real test case when a JSON file directly in it holds a Patient (top-level, or an
+ * entry of a Bundle). Otherwise each subfolder (excluding reserved and dot-prefixed names) is
+ * expanded recursively, up to 5 levels below `uri`, and contributes its case folders, or itself
+ * when it has JSON but no case folders below it. Siblings are sorted at each level. Files,
+ * non-existent paths and folders that produce nothing pass through as `[uri]`. Paths are only
+ * built with `path.join` and `Uri.file`.
+ */
+// WORKAROUND(cql-language-server <= 5.1.0): discoverTestCases treats a folder with suite-level JSON (e.g. Group-*.json) as one test case. Remove once the LS handles suites.
+export function expandSuiteTarget(uri: Uri): Uri[] {
+  const dir = uri.fsPath;
+  try {
+    if (!fs.statSync(dir).isDirectory()) {
+      return [uri];
+    }
+  } catch {
+    return [uri];
+  }
+  const entries = listDir(dir);
+  if (!entries) return [uri];
+  const found = collectCaseFolders(dir, entries, 0);
+  if (found.length === 0 || (found.length === 1 && found[0] === dir)) return [uri];
+  return found.map(p => Uri.file(p));
 }
 
 export function resolveIssueTarget(
@@ -320,6 +435,17 @@ export async function runValidationAndReport(
   }
   if (targetUris.length === 0) return undefined;
 
+  // WORKAROUND(cql-language-server <= 5.1.0): send the LS test case folders, not suite folders.
+  const lsTargets: Uri[] = [];
+  const seenLsTargets = new Set<string>();
+  for (const uri of targetUris.flatMap(expandSuiteTarget)) {
+    const key = normalizeTestCaseKey(uri);
+    if (!seenLsTargets.has(key)) {
+      seenLsTargets.add(key);
+      lsTargets.push(uri);
+    }
+  }
+
   let effectiveOptions: RunValidationOptions = { ...(options ?? {}) };
   let excludedMap: Map<string, string> | undefined = undefined;
 
@@ -357,7 +483,7 @@ export async function runValidationAndReport(
   const execute = async (): Promise<ValidateTestCaseResponse | undefined> => {
     try {
       const responses: ValidateTestCaseResponse[] = [];
-      for (const uri of targetUris) {
+      for (const uri of lsTargets) {
         log.info(`Validating test case resources at: ${uri.fsPath}`);
         const resp = await validateTestCase(uri, lsOptions);
         responses.push(resp);
@@ -502,20 +628,9 @@ export async function preExecutionCheck(
     return true;
   }
 
-  // One LS call per parent (suite) folder instead of one per test case; results are then
-  // narrowed back to the selected test cases via includeOnly.
-  const byParent = new Map<string, Uri[]>();
-  for (const uri of selected) {
-    const parent = path.dirname(uri.fsPath);
-    byParent.set(parent, [...(byParent.get(parent) ?? []), uri]);
-  }
-  const targets = Array.from(byParent, ([parent, uris]) =>
-    uris.length > 1 ? Uri.file(parent) : uris[0],
-  );
-
   let response: ValidateTestCaseResponse | undefined;
   try {
-    response = await runValidationAndReport(targets, {
+    response = await runValidationAndReport(selected, {
       silent: true,
       includeOnly: selected,
       rethrow: true,

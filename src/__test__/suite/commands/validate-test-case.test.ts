@@ -16,6 +16,7 @@ import {
 import * as cqlClient from '../../../cql-language-server/cqlLanguageClient';
 import { Commands } from '../../../commands/commands';
 import {
+  expandSuiteTarget,
   isExcludedFromSaveValidation,
   mergeResponses,
   preExecutionCheck,
@@ -771,26 +772,27 @@ suite('validate-test-case command', () => {
     expect(sentOptions).to.deep.equal({ checkReferences: false });
   });
 
-  test('preExecutionCheck validates a shared parent folder once and ignores unselected test cases', async () => {
+  test('preExecutionCheck sends each selected case folder (not the parent) and ignores unselected test cases', async () => {
     const suiteDir = path.join(tmpDir, 'LibA');
     const [tc1, tc2, tc3, tc4] = ['tc1', 'tc2', 'tc3', 'tc4'].map(n => {
       const dir = path.join(suiteDir, n);
       fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'Patient.json'), JSON.stringify({ resourceType: 'Patient' }));
       return dir;
     });
     const tc4File = path.join(tc4, 'Patient.json');
-    fs.writeFileSync(tc4File, '{}');
 
-    sendRequestStub.resolves(
-      makeResponse(suiteDir, [
-        makeCase(tc1, 0),
-        makeCase(tc2, 0),
-        makeCase(tc3, 0),
-        makeCase(tc4, 2, [
-          { severity: 'ERROR', code: 'ERR_NO_PATIENT', message: 'x', filePath: tc4File, line: 1 },
-        ]),
-      ]),
-    );
+    sendRequestStub.callsFake(async (_cmd: string, args: any[]) => {
+      const p: string = args[0].path;
+      if (p === Uri.file(tc4).fsPath) {
+        return makeResponse(p, [
+          makeCase(tc4, 2, [
+            { severity: 'ERROR', code: 'ERR_NO_PATIENT', message: 'x', filePath: tc4File, line: 1 },
+          ]),
+        ]);
+      }
+      return makeResponse(p, [makeCase(p, 0)]);
+    });
 
     const ok = await preExecutionCheck(
       [tc1, tc2, tc3].map(p => ({ name: path.basename(p), path: Uri.file(p) })),
@@ -799,11 +801,273 @@ suite('validate-test-case command', () => {
     );
 
     expect(ok).to.be.true;
-    expect(sendRequestStub.calledOnce).to.be.true;
-    expect(sendRequestStub.firstCall.args[1][0].path).to.equal(Uri.file(suiteDir).fsPath);
+    expect(sendRequestStub.callCount).to.equal(3);
+    expect(sendRequestStub.getCalls().map(c => c.args[1][0].path)).to.deep.equal(
+      [tc1, tc2, tc3].map(p => Uri.file(p).fsPath),
+    );
     expect(testCaseValidationStore.get(tc1)).to.not.be.undefined;
     expect(testCaseValidationStore.get(tc4)).to.be.undefined;
     expect(testCaseDiagnosticCollection.get(Uri.file(tc4File)) ?? []).to.have.lengthOf(0);
+  });
+
+  suite('suite folder workaround (LS <= 5.1.0)', () => {
+    function writeJson(file: string, body: object): void {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(body));
+    }
+
+    /** A suite with a Group plus the named case folders, each holding a Patient. */
+    function makeSuite(root: string, cases: string[]): string[] {
+      const suiteDir = path.join(root, 'Suite');
+      writeJson(path.join(suiteDir, 'Group-Suite.json'), { resourceType: 'Group' });
+      return cases.map(n => {
+        const dir = path.join(suiteDir, n);
+        writeJson(path.join(dir, `Patient-${n}.json`), { resourceType: 'Patient', id: n });
+        return dir;
+      });
+    }
+
+    const sentPaths = () => sendRequestStub.getCalls().map(c => c.args[1][0].path as string);
+
+    /**
+     * expandSuiteTarget is filesystem based, so only host-native paths can be exercised. It builds
+     * paths solely with path.join / Uri.file (no string concatenation with '/'), so the expected
+     * behaviour per path format is the same:
+     *
+     * | Input suite path     | Case subfolder returned                      |
+     * | -------------------- | -------------------------------------------- |
+     * | /path/suite          | Uri.file('/path/suite/<case>')               |
+     * | C:\path\suite        | Uri.file('C:\path\suite\<case>')             |
+     * | C:/path\suite        | Uri.file('C:/path\suite/<case>' via join)    |
+     */
+    suite('expandSuiteTarget', () => {
+      test('suite with a Group and case subfolders returns the sorted case folders', () => {
+        const [, b] = makeSuite(tmpDir, ['bbb', 'aaa']);
+        const result = expandSuiteTarget(Uri.file(path.dirname(b)));
+        expect(result.map(u => u.fsPath)).to.deep.equal(
+          ['aaa', 'bbb'].map(n => Uri.file(path.join(tmpDir, 'Suite', n)).fsPath),
+        );
+      });
+
+      test('results, shared, reserved and dot-prefixed subfolders are skipped', () => {
+        const [only] = makeSuite(tmpDir, ['case1']);
+        const suiteDir = path.dirname(only);
+        for (const n of ['results', 'shared', '__MACOSX', '.git', '.cql-debug', '.hidden']) {
+          writeJson(path.join(suiteDir, n, 'x.json'), { resourceType: 'Patient' });
+        }
+        expect(expandSuiteTarget(Uri.file(suiteDir)).map(u => u.fsPath)).to.deep.equal([
+          Uri.file(only).fsPath,
+        ]);
+      });
+
+      test('subfolders without JSON are not case folders', () => {
+        const [only] = makeSuite(tmpDir, ['case1']);
+        const suiteDir = path.dirname(only);
+        fs.mkdirSync(path.join(suiteDir, 'empty'));
+        writeJson(path.join(suiteDir, 'notes', 'a.txt'), {});
+        expect(expandSuiteTarget(Uri.file(suiteDir)).map(u => u.fsPath)).to.deep.equal([
+          Uri.file(only).fsPath,
+        ]);
+      });
+
+      test('a case folder with a Patient and a nested JSON subfolder returns itself', () => {
+        const caseDir = path.join(tmpDir, 'case');
+        writeJson(path.join(caseDir, 'Patient.json'), { resourceType: 'Patient' });
+        writeJson(path.join(caseDir, 'nested', 'Obs.json'), { resourceType: 'Observation' });
+        expect(expandSuiteTarget(Uri.file(caseDir)).map(u => u.fsPath)).to.deep.equal([
+          Uri.file(caseDir).fsPath,
+        ]);
+      });
+
+      test('a case folder whose Patient is inside a Bundle returns itself', () => {
+        const caseDir = path.join(tmpDir, 'case');
+        writeJson(path.join(caseDir, 'bundle.json'), {
+          resourceType: 'Bundle',
+          entry: [{ resource: { resourceType: 'Patient' } }],
+        });
+        writeJson(path.join(caseDir, 'sub', 'x.json'), {});
+        fs.writeFileSync(path.join(caseDir, 'broken.json'), '{ not json');
+        expect(expandSuiteTarget(Uri.file(caseDir)).map(u => u.fsPath)).to.deep.equal([
+          Uri.file(caseDir).fsPath,
+        ]);
+      });
+
+      test('a measure folder with 2 suites returns all 4 case folders, sorted', () => {
+        const measure = path.join(tmpDir, 'measure');
+        const all = ['SuiteB', 'SuiteA'].flatMap(n => makeSuite(path.join(measure, n), ['c2', 'c1']));
+        expect(all).to.have.lengthOf(4);
+        const expected = ['SuiteA', 'SuiteB'].flatMap(n =>
+          ['c1', 'c2'].map(c => Uri.file(path.join(measure, n, 'Suite', c)).fsPath),
+        );
+        expect(expandSuiteTarget(Uri.file(measure)).map(u => u.fsPath)).to.deep.equal(expected);
+      });
+
+      test('a folder with no Patient and no subfolders returns itself', () => {
+        const caseDir = path.join(tmpDir, 'broken');
+        writeJson(path.join(caseDir, 'Observation.json'), { resourceType: 'Observation' });
+        expect(expandSuiteTarget(Uri.file(caseDir)).map(u => u.fsPath)).to.deep.equal([
+          Uri.file(caseDir).fsPath,
+        ]);
+      });
+
+      test('a suite case folder missing its Patient is still returned', () => {
+        const [c1] = makeSuite(tmpDir, ['c1']);
+        const c2 = path.join(path.dirname(c1), 'c2');
+        writeJson(path.join(c2, 'Observation.json'), { resourceType: 'Observation' });
+        expect(expandSuiteTarget(Uri.file(path.dirname(c1))).map(u => u.fsPath)).to.deep.equal(
+          [c1, c2].map(p => Uri.file(p).fsPath),
+        );
+      });
+
+      test('does not descend more than 5 levels below the target', () => {
+        const deep = path.join(tmpDir, 'a', 'b', 'c', 'd', 'e', 'f');
+        writeJson(path.join(deep, 'Patient.json'), { resourceType: 'Patient' });
+        const top = Uri.file(path.join(tmpDir, 'a'));
+        // case folder sits 5 levels below 'a': reachable
+        expect(expandSuiteTarget(top).map(u => u.fsPath)).to.deep.equal([Uri.file(deep).fsPath]);
+        // one level deeper is out of reach, so nothing is produced and the target is returned
+        const deeper = Uri.file(path.join(tmpDir, 'z'));
+        writeJson(path.join(tmpDir, 'z', 'b', 'c', 'd', 'e', 'f', 'g', 'Patient.json'), {
+          resourceType: 'Patient',
+        });
+        expect(expandSuiteTarget(deeper).map(u => u.fsPath)).to.deep.equal([deeper.fsPath]);
+      });
+
+      test('a file, an empty dir and a non-existent path return themselves', () => {
+        const file = path.join(tmpDir, 'Group.json');
+        writeJson(file, { resourceType: 'Group' });
+        const empty = path.join(tmpDir, 'empty');
+        fs.mkdirSync(empty);
+        const missing = path.join(tmpDir, 'missing');
+        for (const p of [file, empty, missing]) {
+          expect(expandSuiteTarget(Uri.file(p)).map(u => u.fsPath), p).to.deep.equal([
+            Uri.file(p).fsPath,
+          ]);
+        }
+      });
+    });
+
+    test('runValidationAndReport on a suite folder makes one LS call per case folder', async () => {
+      const cases = makeSuite(tmpDir, ['c1', 'c2']);
+      const suiteDir = path.dirname(cases[0]);
+      sendRequestStub.callsFake(async (_c: string, args: any[]) =>
+        makeResponse(args[0].path, [makeCase(args[0].path, 0)]),
+      );
+
+      const merged = await runValidationAndReport(Uri.file(suiteDir), { silent: true });
+
+      expect(sentPaths()).to.deep.equal(cases.map(c => Uri.file(c).fsPath));
+      expect(sentPaths()).to.not.include(Uri.file(suiteDir).fsPath);
+      expect(merged?.testCaseCount).to.equal(2);
+    });
+
+    test('runValidationAndReport on the suite-level Group file validates per case and clears its stale diagnostics', async () => {
+      const cases = makeSuite(tmpDir, ['c1', 'c2']);
+      const suiteDir = path.dirname(cases[0]);
+      const groupFile = path.join(suiteDir, 'Group-Suite.json');
+      testCaseDiagnosticCollection.set(Uri.file(groupFile), [
+        new Diagnostic(new Range(0, 0, 0, 1), 'stale ERR_NO_PATIENT', DiagnosticSeverity.Error),
+      ]);
+      sendRequestStub.callsFake(async (_c: string, args: any[]) =>
+        makeResponse(args[0].path, [makeCase(args[0].path, 0)]),
+      );
+
+      await runValidationAndReport(Uri.file(groupFile), { silent: true });
+
+      expect(sentPaths()).to.deep.equal(cases.map(c => Uri.file(c).fsPath));
+      expect(testCaseDiagnosticCollection.get(Uri.file(groupFile)) ?? []).to.have.lengthOf(0);
+    });
+
+    test('preExecutionCheck with 2 selected cases in one suite sends exactly those folders and blocks on an error', async () => {
+      const cases = makeSuite(tmpDir, ['c1', 'c2', 'c3']);
+      const [c1, c2] = cases;
+      const c2File = path.join(c2, 'Patient-c2.json');
+      sendRequestStub.callsFake(async (_c: string, args: any[]) => {
+        const p: string = args[0].path;
+        if (p === Uri.file(c2).fsPath) {
+          return makeResponse(p, [
+            makeCase(c2, 1, [
+              { severity: 'ERROR', code: 'ERR_X', message: 'bad', filePath: c2File, line: 1 },
+            ]),
+          ]);
+        }
+        return makeResponse(p, [makeCase(p, 0)]);
+      });
+
+      const ok = await preExecutionCheck(
+        [c1, c2].map(p => ({ name: path.basename(p), path: Uri.file(p) })),
+        'block',
+        false,
+      );
+
+      expect(ok).to.be.false;
+      expect(sentPaths()).to.deep.equal([c1, c2].map(p => Uri.file(p).fsPath));
+      expect(showErrorStub.calledOnce).to.be.true;
+    });
+
+    test('on-save of a Group file with onSave off makes no LS call', async () => {
+      const clock = sinon.useFakeTimers();
+      try {
+        let saveHandler: ((doc: any) => Promise<void>) | undefined;
+        sinon.stub(workspace, 'onDidSaveTextDocument').callsFake((cb: any) => {
+          saveHandler = cb;
+          return { dispose: () => {} };
+        });
+        registerValidateOnSave({ subscriptions: [] } as any);
+        const projectDir = path.join(tmpDir, 'proj');
+        const cases = makeSuite(path.join(projectDir, 'input', 'tests', 'measure'), ['c1']);
+        const suiteDir = path.dirname(cases[0]);
+        writeJson(path.join(projectDir, 'input', 'tests', 'config.json'), {
+          validation: { onSave: false },
+        });
+        sinon
+          .stub(CqlSolution.getCurrent(), 'findProjectForUri')
+          .returns({ igRoot: projectDir } as any);
+        const file = path.join(suiteDir, 'Group-Suite.json');
+        void saveHandler!({ fileName: file, uri: Uri.file(file) });
+        await clock.tickAsync(600);
+        expect(sendRequestStub.called).to.be.false;
+      } finally {
+        clock.restore();
+      }
+    });
+
+    test('on-save of a suite-level Group file makes no LS call, a case file still does', async () => {
+      const clock = sinon.useFakeTimers();
+      try {
+        let saveHandler: ((doc: any) => Promise<void>) | undefined;
+        sinon.stub(workspace, 'onDidSaveTextDocument').callsFake((cb: any) => {
+          saveHandler = cb;
+          return { dispose: () => {} };
+        });
+        registerValidateOnSave({ subscriptions: [] } as any);
+
+        const projectDir = path.join(tmpDir, 'proj');
+        const testDir = path.join(projectDir, 'input', 'tests', 'measure');
+        const cases = makeSuite(testDir, ['c1', 'c2']);
+        const suiteDir = path.dirname(cases[0]);
+        writeJson(path.join(projectDir, 'input', 'tests', 'config.json'), {
+          validation: { onSave: true },
+        });
+        sinon
+          .stub(CqlSolution.getCurrent(), 'findProjectForUri')
+          .returns({ igRoot: projectDir } as any);
+        sendRequestStub.callsFake(async (_c: string, args: any[]) =>
+          makeResponse(args[0].path, [makeCase(args[0].path, 0)]),
+        );
+        const doc = (p: string) => ({ fileName: p, uri: Uri.file(p) });
+
+        void saveHandler!(doc(path.join(suiteDir, 'Group-Suite.json')));
+        await clock.tickAsync(600);
+        expect(sendRequestStub.called).to.be.false;
+
+        void saveHandler!(doc(path.join(cases[0], 'Patient-c1.json')));
+        await clock.tickAsync(600);
+        expect(sentPaths()).to.deep.equal([Uri.file(cases[0]).fsPath]);
+      } finally {
+        clock.restore();
+      }
+    });
   });
 
   test('includeOnly leaves diagnostics of unselected test cases untouched', async () => {
