@@ -19,6 +19,81 @@ This extension requires Java to be installed. It'll prompt you to install Java i
 
 This project maintains a [User Guide](https://github.com/cqframework/vscode-cql/wiki/User-Guide) that provides detailed instructions on how to use the plugin to author and test CQL content.
 
+## Test Case Validation
+
+The extension can check the FHIR resources of your test cases (`input/tests/...`) for problems that would
+otherwise only surface as confusing measure results: dangling references, duplicate ids, resources that point at the
+wrong patient, missing required fields, and MADiE structure problems. Findings appear in the Problems panel, at the
+file and line of the offending resource. This feature requires **cql-language-server 5.1.0 or newer**, which the
+extension downloads for you. Tracking issue: [#202](https://github.com/cqframework/vscode-cql/issues/202).
+
+### Running validation
+
+There are three ways to run it:
+
+* **On demand.** Run `CQL: Validate Test Case Resources` from the Command Palette (or right-click a file or folder
+  under `input/tests` in the VS Code Explorer). In the CQL Explorer, use **Validate Test Case Resources** on a test
+  case, or **Validate All Test Cases** on a library's test case node. A test case's icon in the CQL Explorer changes to
+  error, warning, or pass, and its tooltip shows the counts.
+* **On save.** With `validation.onSave` set, saving a JSON file in a test case revalidates that test case's folder
+  after a short delay. Edits under `results/` and `shared/` folders, and to `config.json(c)`, are ignored.
+* **Before Execute CQL.** With `validation.beforeExecute` set, the test cases about to run are validated first.
+  `warn` shows a prompt with the error count and lets you run anyway; `block` stops execution until the errors are
+  fixed (in a batch run, the batch fails with an error). `off` skips the check.
+
+### Configuration
+
+Settings live in a `validation` block in `input/tests/config.jsonc` (or `config.json`). You can also edit them in the
+**Validation** section of the config editor. Everything is optional, and the block is covered by the config JSON
+schema, so VS Code offers completion and flags unknown keys.
+
+```jsonc
+{
+  "validation": {
+    "onSave": true,
+    "beforeExecute": "warn",
+    "options": {
+      "checkMadieStructure": false,
+      "sharedDirs": ["shared"]
+    },
+    "profile": "quick",
+    "packages": ["hl7.fhir.us.qicore#6.0.0"],
+    "suppress": ["us-core-17"],
+    "downgrade": ["Validation_VAL_Profile_Minimum"]
+  }
+}
+```
+
+| Setting | Values (default first) | Meaning |
+| --- | --- | --- |
+| `onSave` | `false`, `true` | Validate a test case when one of its JSON files is saved. |
+| `beforeExecute` | `"off"`, `"warn"`, `"block"` | Validate before Execute CQL / Debug; `warn` prompts, `block` stops execution on errors. |
+| `options.checkReferences` | `true`, `false` | Report references that cannot be resolved in the test case or shared resources. |
+| `options.checkDuplicateIds` | `true`, `false` | Report the same `Type/id` in more than one file of a test case. |
+| `options.checkPatientLinkage` | `true`, `false` | Report resources that do not point at the test case's single Patient. |
+| `options.checkRequiredFields` | `true`, `false` | Report missing mandatory fields on common resource types. |
+| `options.checkMadieStructure` | `true`, `false` | Check the MeasureReport subject and that the `.madie` manifest lists the test case. |
+| `options.sharedDirs` | `[]` | Extra shared-resource directories, relative to `input/tests`. A `shared/` folder next to a test case is always read. |
+| `profile` | `"off"`, `"quick"`, `"full"` | FHIR profile validation with the HL7 FHIR Validator (see below). |
+| `suppress` | `[]` | Validator message ids (or message text containing a space) to drop. |
+| `downgrade` | `[]` | Validator message ids to report as warnings instead of errors. |
+| `packages` | `[]` | Extra FHIR packages (`id#version`) loaded on top of the IG's `dependsOn`. |
+
+### Profile validation
+
+With `profile` set to `quick` or `full`, test case resources are also validated by the HL7 FHIR Validator, using the
+packages in your IG's `dependsOn` plus any `packages` you list. `quick` checks that local references exist and have the
+right target type; `full` also checks reference targets against the element's `targetProfile` and keeps informational
+messages. Validate on save and before execute always use `quick`. Core validator results are shown with the source
+`FHIR Validator`; the custom checks use a separate source.
+
+Building the validator is slow the first time (roughly 30 seconds to 2 minutes), so the extension starts building it
+in the background when the language server starts, when a project loads, and when `config.json(c)` changes. Until it
+is ready, a validation run is in the **WARMING** state: it returns only the custom checks and tells you so. Run it
+again after the validator has been built to get the full results. Profile validation needs an `ig.ini` at or above
+`input/tests`; without one it reports that it could not run and returns only the custom checks. The first build also
+needs network access to download the FHIR packages.
+
 ## More About the Clinical Quality Language
 
 The Clinical Quality Language (CQL) is a domain specific language for expressing
