@@ -4,6 +4,7 @@ import { getCqlPaths, getFhirVersion, loadTestConfig, waitForTestCasesLoaded } f
 import { resolveParameters } from '../helpers/parametersHelper';
 import { CqlLibrary, CqlTestCase } from '../model/cqlProject';
 import { CqlSolution } from '../model/cqlSolution';
+import { preExecutionCheck } from './validate-test-case';
 
 let _context: ExtensionContext | undefined;
 
@@ -46,6 +47,18 @@ export async function startDebuggingForTestCase(
   const fhirVersion = getFhirVersion(cqlSource) ?? 'R4';
 
   const testConfig = loadTestConfig(cqlPaths.testConfigPath);
+  const validationMode = testConfig.validation?.beforeExecute ?? 'off';
+  if (validationMode !== 'off') {
+    const shouldProceed = await preExecutionCheck(
+      [{ name: testCase.name, path: testCase.uri }],
+      validationMode,
+      false,
+    );
+    if (!shouldProceed) {
+      return;
+    }
+  }
+
   const resolvedParams = resolveParameters(
     testConfig.parameters ?? [],
     library.name,

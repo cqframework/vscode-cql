@@ -63,13 +63,13 @@ suite('formatProgressMessage()', () => {
 suite('partialPath()', () => {
   // Platform           | input                                                    | output
   // -------------------|----------------------------------------------------------|--------------
-  // macOS/Linux        | /ext/dist/java-support/jars/cql-ls-server-5.0.0.jar      | ….jar.part
-  // Windows backslash  | C:\ext\dist\java-support\jars\cql-ls-server-5.0.0.jar    | ….jar.part
-  // Windows forward    | C:/ext/dist/java-support/jars/cql-ls-server-5.0.0.jar    | ….jar.part
+  // macOS/Linux        | /ext/dist/java-support/jars/cql-ls-server-5.1.0.jar      | ….jar.part
+  // Windows backslash  | C:\ext\dist\java-support\jars\cql-ls-server-5.1.0.jar    | ….jar.part
+  // Windows forward    | C:/ext/dist/java-support/jars/cql-ls-server-5.1.0.jar    | ….jar.part
   const cases = [
-    '/ext/dist/java-support/jars/cql-ls-server-5.0.0.jar',
-    'C:\\ext\\dist\\java-support\\jars\\cql-ls-server-5.0.0.jar',
-    'C:/ext/dist/java-support/jars/cql-ls-server-5.0.0.jar',
+    '/ext/dist/java-support/jars/cql-ls-server-5.1.0.jar',
+    'C:\\ext\\dist\\java-support\\jars\\cql-ls-server-5.1.0.jar',
+    'C:/ext/dist/java-support/jars/cql-ls-server-5.1.0.jar',
   ];
   for (const jar of cases) {
     test(`appends .part to ${jar}`, () => {
