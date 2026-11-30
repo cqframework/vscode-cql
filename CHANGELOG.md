@@ -6,11 +6,19 @@
 
 Date: 2026-11-17
 
-* bump version to 1.1.0 (pre-release); CQL Language Server stays at 5.0.0
+* bump version to 1.1.0 (pre-release)
 * read the test case description from `cqm-testCaseDescription` (Quality Measure IG, written by MADiE) as well as `cqfm-testCaseDescription`, preferring CQM (#201)
 * config.jsonc schema: parameter values are CQL literals; String values must be single-quoted, e.g. `'HMO'` (#198)
 * exclude compiled unit tests (`dist/__test__`) from the VSIX (#197)
 * add `docs/adr/` with ADR conventions and cross-repo links (#199)
+* add test case validation (#202), requires CQL Language Server 5.1.0 (the language server pin moves from 5.0.0 to 5.1.0):
+  * new `CQL: Validate Test Case Resources` command (Command Palette and VS Code Explorer context menu on `input/tests`) that reports findings in the Problems panel at the offending file and line
+  * CQL Explorer integration: **Validate Test Case Resources** and **Validate All Test Cases** actions, with test case icons (error, warning, pass) and tooltips showing the counts
+  * validate on save via `validation.onSave`
+  * check test cases before Execute CQL / Debug via `validation.beforeExecute` (`off`, `warn`, `block`)
+  * optional FHIR profile validation with the HL7 FHIR Validator (`validation.profile`: `quick` or `full`, plus `packages`, `suppress`, `downgrade`), with background prewarm of the validator and a WARMING notice while it builds
+  * Validation section in the config editor
+  * `validation` block added to the `config.json(c)` JSON schema, which now also applies to `config.json`
 
 
 ## v1.0.0
