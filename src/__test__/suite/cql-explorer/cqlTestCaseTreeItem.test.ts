@@ -1,10 +1,11 @@
 import { expect } from 'chai';
-import { Uri, workspace } from 'vscode';
+import { ThemeIcon, Uri, workspace } from 'vscode';
 import { CqlTestCase } from '../../../model/cqlProject';
 import {
   CqlTestCaseResultTreeItem,
   CqlTestCaseTreeItem,
 } from '../../../cql-explorer/cqlProjectTreeDataProvider';
+import { testCaseValidationStore } from '../../../cql-explorer/testCaseValidationStore';
 
 suite('CqlTestCaseTreeItem', () => {
   function makeTestCase(subdir: string): CqlTestCase {
@@ -97,6 +98,54 @@ suite('CqlTestCaseTreeItem', () => {
       item.setResult(undefined);
       expect(item.children.some(c => c instanceof CqlTestCaseResultTreeItem)).to.be.false;
       expect(item.children).to.have.length(1);
+    });
+  });
+
+  suite('validation badges and tooltips', () => {
+    teardown(() => {
+      testCaseValidationStore.clear();
+    });
+
+    test('never validated retains person icon and normal tooltip', () => {
+      const tc = makeTestCase('1111');
+      tc.description = 'Initial description';
+      const item = new CqlTestCaseTreeItem(tc);
+
+      expect((item.iconPath as ThemeIcon).id).to.equal('person');
+      expect(item.tooltip).to.equal('Initial description');
+    });
+
+    test('validation errors display error icon and error details in tooltip', () => {
+      const tc = makeTestCase('1111');
+      testCaseValidationStore.set(tc.uri, { errorCount: 3, warningCount: 1 });
+      const item = new CqlTestCaseTreeItem(tc);
+
+      const icon = item.iconPath as ThemeIcon;
+      expect(icon.id).to.equal('error');
+      expect((icon.color as unknown as { id: string }).id).to.equal('list.errorForeground');
+      expect(item.tooltip as string).to.include('3 error(s), 1 warning(s)');
+    });
+
+    test('validation warnings display warning icon and warning details in tooltip', () => {
+      const tc = makeTestCase('2222');
+      testCaseValidationStore.set(tc.uri, { errorCount: 0, warningCount: 2 });
+      const item = new CqlTestCaseTreeItem(tc);
+
+      const icon = item.iconPath as ThemeIcon;
+      expect(icon.id).to.equal('warning');
+      expect((icon.color as unknown as { id: string }).id).to.equal('list.warningForeground');
+      expect(item.tooltip as string).to.include('0 errors, 2 warning(s)');
+    });
+
+    test('clean validation displays pass icon and clean details in tooltip', () => {
+      const tc = makeTestCase('1111');
+      testCaseValidationStore.set(tc.uri, { errorCount: 0, warningCount: 0 });
+      const item = new CqlTestCaseTreeItem(tc);
+
+      const icon = item.iconPath as ThemeIcon;
+      expect(icon.id).to.equal('pass');
+      expect((icon.color as unknown as { id: string }).id).to.equal('testing.iconPassed');
+      expect(item.tooltip as string).to.include('0 errors, 0 warnings');
     });
   });
 });

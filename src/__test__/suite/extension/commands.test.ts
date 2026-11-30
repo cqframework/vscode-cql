@@ -52,6 +52,8 @@ const EXPECTED_COMMANDS = [
   'cql.explorer.test-case.filter',
   'cql.explorer.test-case.clear-filter',
   'cql.explorer.test-case.debug',
+  'cql.explorer.test-case.validate',
+  'cql.explorer.test-cases.validate-all',
   // Explorer resource node commands
   'cql.explorer.resource.fix-references',
   'cql.explorer.resource.rename',
