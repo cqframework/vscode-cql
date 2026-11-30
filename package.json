@@ -226,6 +226,18 @@
         "category": "CQL"
       },
       {
+        "command": "cql.explorer.test-case.validate",
+        "title": "Validate Test Case Resources",
+        "category": "CQL Explorer",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "cql.explorer.test-cases.validate-all",
+        "title": "Validate All Test Cases",
+        "category": "CQL Explorer",
+        "icon": "$(check-all)"
+      },
+      {
         "command": "cql.explorer.test-case.debug",
         "title": "Debug Test Case",
         "category": "CQL Explorer",
@@ -422,6 +434,14 @@
           "when": "false"
         },
         {
+          "command": "cql.explorer.test-case.validate",
+          "when": "false"
+        },
+        {
+          "command": "cql.explorer.test-cases.validate-all",
+          "when": "false"
+        },
+        {
           "command": "cql.explorer.test-case.clone",
           "when": "false"
         },
@@ -602,6 +622,11 @@
           "when": "view == cql-libraries && viewItem == cql-testcase"
         },
         {
+          "command": "cql.explorer.test-case.validate",
+          "group": "2:test-case@1",
+          "when": "view == cql-libraries && viewItem == cql-testcase"
+        },
+        {
           "command": "cql.explorer.test-case.clone",
           "group": "3:test-case",
           "when": "view == cql-libraries && viewItem == cql-testcase"
@@ -670,6 +695,11 @@
           "command": "cql.explorer.test-case.execute-select",
           "when": "view == cql-libraries && viewItem =~ /cql-testcase-root/",
           "group": "1:test-case-root"
+        },
+        {
+          "command": "cql.explorer.test-cases.validate-all",
+          "when": "view == cql-libraries && viewItem =~ /cql-testcase-root/",
+          "group": "1:test-case-root@1"
         },
         {
           "command": "cql.explorer.test-case.execute-select",

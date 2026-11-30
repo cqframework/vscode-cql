@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { executeCQLFile } from '../commands/execute-cql-file';
 import { promptAndDebugTestCase, startDebuggingForTestCase } from '../commands/debug-test-case';
+import { runValidationAndReport } from '../commands/validate-test-case';
 import { viewElm } from '../commands/view-elm';
 import { logger } from '../extensionLogger';
 import {
@@ -238,6 +239,35 @@ export class CqlExplorer {
             await vscode.window.showTextDocument(doc, { preview: false, preserveFocus: true });
           }
           await this.treeView.reveal(item, { select: true, focus: true, expand: true });
+        },
+      ),
+
+      // validate resources for a single test case
+      vscode.commands.registerCommand(
+        'cql.explorer.test-case.validate',
+        async (item: CqlTestCaseTreeItem) => {
+          logger.debug(
+            `Command cql.explorer.test-case.validate selected for item: ${item.label}`,
+          );
+          await runValidationAndReport(item.cqlTestCase.uri);
+        },
+      ),
+
+      // validate all test cases for a library
+      vscode.commands.registerCommand(
+        'cql.explorer.test-cases.validate-all',
+        async (item: CqlTestCaseRootTreeItem) => {
+          logger.debug(
+            `Command cql.explorer.test-cases.validate-all selected for item: ${item.label}`,
+          );
+          if (item.cqlLibrary.TestCases.length > 0) {
+            const uniqueFolders = Array.from(
+              new Set(item.cqlLibrary.TestCases.map(tc => path.dirname(tc.uri.fsPath))),
+            ).map(p => vscode.Uri.file(p));
+            await runValidationAndReport(uniqueFolders);
+          } else {
+            vscode.window.showInformationMessage('No test cases found for this library.');
+          }
         },
       ),
 
