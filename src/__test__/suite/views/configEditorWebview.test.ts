@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { Uri } from 'vscode';
 import { loadTestConfig } from '../../../helpers/cqlHelpers';
+import { normalizeValidationConfig } from '../../../views/configEditorWebview';
 
 suite('ConfigEditorWebview — save round-trip', () => {
   let tmpDir: string;
@@ -215,4 +216,118 @@ suite('ConfigEditorWebview — save round-trip', () => {
 
     expect(result.parameters).to.be.undefined;
   });
+
+  test('writes and reads back validation configuration', () => {
+    const configPath = path.join(tmpDir, 'config.json');
+    const config = {
+      testCasesToExclude: [],
+      resultFormat: 'flat' as const,
+      validation: {
+        onSave: true,
+        beforeExecute: 'warn' as const,
+        options: {
+          checkReferences: true,
+          checkDuplicateIds: false,
+          checkPatientLinkage: true,
+          checkRequiredFields: false,
+          checkMadieStructure: true,
+          sharedDirs: ['shared', 'common'],
+        },
+      },
+    };
+
+    fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+    const result = loadTestConfig(Uri.file(configPath));
+
+    expect(result.validation).to.not.be.undefined;
+    expect(result.validation?.onSave).to.be.true;
+    expect(result.validation?.beforeExecute).to.equal('warn');
+    expect(result.validation?.options?.checkDuplicateIds).to.be.false;
+    expect(result.validation?.options?.sharedDirs).to.deep.equal(['shared', 'common']);
+  });
 });
+
+suite('normalizeValidationConfig', () => {
+  const allDefaults = {
+    onSave: false,
+    beforeExecute: 'off' as const,
+    options: {
+      checkReferences: true,
+      checkDuplicateIds: true,
+      checkPatientLinkage: true,
+      checkRequiredFields: true,
+      checkMadieStructure: true,
+    },
+  };
+
+  test('all-default settings with no previous block are omitted', () => {
+    expect(normalizeValidationConfig(allDefaults, undefined)).to.be.undefined;
+  });
+
+  test('non-default values are kept and defaults are dropped', () => {
+    const result = normalizeValidationConfig(
+      {
+        ...allDefaults,
+        beforeExecute: 'warn',
+        options: { ...allDefaults.options, checkDuplicateIds: false, sharedDirs: ['shared'] },
+      },
+      undefined,
+    );
+    expect(result).to.deep.equal({
+      beforeExecute: 'warn',
+      options: { checkDuplicateIds: false, sharedDirs: ['shared'] },
+    });
+  });
+
+  test('onSave alone produces a minimal block', () => {
+    expect(normalizeValidationConfig({ ...allDefaults, onSave: true }, undefined)).to.deep.equal({
+      onSave: true,
+    });
+  });
+
+  test('an existing validation block is preserved even when all values are default', () => {
+    const result = normalizeValidationConfig(allDefaults, { onSave: true });
+    expect(result).to.deep.equal(allDefaults);
+  });
+
+  test('empty sharedDirs is not written', () => {
+    const result = normalizeValidationConfig(
+      { ...allDefaults, options: { ...allDefaults.options, sharedDirs: [] } },
+      undefined,
+    );
+    expect(result).to.be.undefined;
+  });
+
+  test('profile settings are kept, defaults and empty lists dropped', () => {
+    expect(
+      normalizeValidationConfig(
+        { ...allDefaults, profile: 'off', suppress: [], downgrade: [' '], packages: [] },
+        undefined,
+      ),
+    ).to.be.undefined;
+    expect(
+      normalizeValidationConfig(
+        {
+          ...allDefaults,
+          profile: 'quick',
+          packages: ['hl7.fhir.us.qicore#6.0.0', ' fhir.cqf.common#4.0.1 '],
+          suppress: ['UNKNOWN_CODESYSTEM'],
+          downgrade: ['us-core-17'],
+        },
+        undefined,
+      ),
+    ).to.deep.equal({
+      profile: 'quick',
+      packages: ['hl7.fhir.us.qicore#6.0.0', 'fhir.cqf.common#4.0.1'],
+      suppress: ['UNKNOWN_CODESYSTEM'],
+      downgrade: ['us-core-17'],
+    });
+  });
+
+  test('packages alone (profile off) are still written so they survive toggling the mode', () => {
+    expect(normalizeValidationConfig({ ...allDefaults, packages: ['a#1'] }, undefined)).to.deep.equal({
+      packages: ['a#1'],
+    });
+  });
+});
+

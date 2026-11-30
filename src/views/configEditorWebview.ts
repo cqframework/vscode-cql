@@ -2,9 +2,75 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Disposable, Uri, ViewColumn, WebviewPanel, window } from 'vscode';
 import { Utils } from 'vscode-uri';
-import { loadTestConfig, resolveTestConfigPath, TestConfig } from '../helpers/cqlHelpers';
+import { ValidateTestCaseOptions } from '../cql-service/cqlService.validateTestCase';
+import {
+  loadTestConfig,
+  resolveTestConfigPath,
+  TestCaseValidationConfig,
+  TestConfig,
+} from '../helpers/cqlHelpers';
 import { CqlProject } from '../model/cqlProject';
 import * as log from '../log-services/logger';
+
+const DEFAULT_VALIDATION_CHECKS = {
+  checkReferences: true,
+  checkDuplicateIds: true,
+  checkPatientLinkage: true,
+  checkRequiredFields: true,
+  checkMadieStructure: true,
+} as const;
+
+/**
+ * Drops validation settings that match the defaults so saving the config editor doesn't add a
+ * `validation` block to every project's config. If the config already had a `validation` block,
+ * the submitted block is kept as-is rather than silently removed.
+ */
+export function normalizeValidationConfig(
+  submitted: TestCaseValidationConfig | undefined,
+  previous: TestCaseValidationConfig | undefined,
+): TestCaseValidationConfig | undefined {
+  if (!submitted) {
+    return previous;
+  }
+
+  const options: ValidateTestCaseOptions = {};
+  for (const key of Object.keys(DEFAULT_VALIDATION_CHECKS) as Array<
+    keyof typeof DEFAULT_VALIDATION_CHECKS
+  >) {
+    const value = submitted.options?.[key];
+    if (value !== undefined && value !== DEFAULT_VALIDATION_CHECKS[key]) {
+      options[key] = value;
+    }
+  }
+  if (submitted.options?.sharedDirs && submitted.options.sharedDirs.length > 0) {
+    options.sharedDirs = submitted.options.sharedDirs;
+  }
+
+  const result: TestCaseValidationConfig = {};
+  if (submitted.onSave) {
+    result.onSave = true;
+  }
+  if (submitted.beforeExecute && submitted.beforeExecute !== 'off') {
+    result.beforeExecute = submitted.beforeExecute;
+  }
+  if (Object.keys(options).length > 0) {
+    result.options = options;
+  }
+  if (submitted.profile && submitted.profile !== 'off') {
+    result.profile = submitted.profile;
+  }
+  for (const key of ['suppress', 'downgrade', 'packages'] as const) {
+    const values = (submitted[key] ?? []).map(v => v.trim()).filter(v => v.length > 0);
+    if (values.length > 0) {
+      result[key] = values;
+    }
+  }
+
+  if (Object.keys(result).length > 0) {
+    return result;
+  }
+  return previous ? submitted : undefined;
+}
 
 export class ConfigEditorWebview {
   private static readonly viewType = 'cql.configEditor';
@@ -280,6 +346,59 @@ ${isJsonc ? '<div class="warning">⚠ Comments in config.jsonc will be removed o
   <button class="add" onclick="addLibBlock()">+ Add Library Block</button>
 </div>
 
+<hr class="section-divider" />
+
+<div>
+  <h3>Validation</h3>
+  <div style="margin-bottom: 8px">
+    <label>
+      <input type="checkbox" id="valOnSave" ${this.config.validation?.onSave ? 'checked' : ''} />
+      Validate test cases on save
+    </label>
+  </div>
+  <div style="margin-bottom: 8px">
+    <label for="valBeforeExecute">Check before execute/debug:</label>
+    <select id="valBeforeExecute">
+      <option value="off" ${!this.config.validation?.beforeExecute || this.config.validation.beforeExecute === 'off' ? 'selected' : ''}>Off</option>
+      <option value="warn" ${this.config.validation?.beforeExecute === 'warn' ? 'selected' : ''}>Warn</option>
+      <option value="block" ${this.config.validation?.beforeExecute === 'block' ? 'selected' : ''}>Block</option>
+    </select>
+  </div>
+  <h4>Validation Options</h4>
+  <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px">
+    <label><input type="checkbox" id="valCheckReferences" ${(this.config.validation?.options?.checkReferences ?? true) ? 'checked' : ''} /> Check references</label>
+    <label><input type="checkbox" id="valCheckDuplicateIds" ${(this.config.validation?.options?.checkDuplicateIds ?? true) ? 'checked' : ''} /> Check duplicate IDs</label>
+    <label><input type="checkbox" id="valCheckPatientLinkage" ${(this.config.validation?.options?.checkPatientLinkage ?? true) ? 'checked' : ''} /> Check patient linkage</label>
+    <label><input type="checkbox" id="valCheckRequiredFields" ${(this.config.validation?.options?.checkRequiredFields ?? true) ? 'checked' : ''} /> Check required fields</label>
+    <label><input type="checkbox" id="valCheckMadieStructure" ${(this.config.validation?.options?.checkMadieStructure ?? true) ? 'checked' : ''} /> Check MADiE structure</label>
+  </div>
+  <div style="margin-top: 8px">
+    <label for="valSharedDirs">Shared resource directories (comma-separated relative paths):</label>
+    <input type="text" id="valSharedDirs" value="${this.esc((this.config.validation?.options?.sharedDirs ?? []).join(', '))}" placeholder="e.g. shared, common" />
+  </div>
+  <h4>FHIR Profile Validation</h4>
+  <div style="margin-bottom: 8px">
+    <label for="valProfile">Profile validation (HL7 FHIR Validator):</label>
+    <select id="valProfile">
+      <option value="off" ${!this.config.validation?.profile || this.config.validation.profile === 'off' ? 'selected' : ''}>Off</option>
+      <option value="quick" ${this.config.validation?.profile === 'quick' ? 'selected' : ''}>Quick</option>
+      <option value="full" ${this.config.validation?.profile === 'full' ? 'selected' : ''}>Full (slow on first run)</option>
+    </select>
+  </div>
+  <div style="margin-top: 8px">
+    <label for="valPackages">Extra FHIR packages (comma-separated id#version):</label>
+    <input type="text" id="valPackages" value="${this.esc((this.config.validation?.packages ?? []).join(', '))}" placeholder="e.g. hl7.fhir.us.qicore#6.0.0, fhir.cqf.common#4.0.1" />
+  </div>
+  <div style="margin-top: 8px">
+    <label for="valSuppress">Suppress message ids (comma-separated):</label>
+    <input type="text" id="valSuppress" value="${this.esc((this.config.validation?.suppress ?? []).join(', '))}" placeholder="e.g. UNKNOWN_CODESYSTEM" />
+  </div>
+  <div style="margin-top: 8px">
+    <label for="valDowngrade">Downgrade to warning (comma-separated message ids):</label>
+    <input type="text" id="valDowngrade" value="${this.esc((this.config.validation?.downgrade ?? []).join(', '))}" placeholder="e.g. Validation_VAL_Profile_Minimum" />
+  </div>
+</div>
+
 <div class="actions">
   <button onclick="save()">Save Configuration</button>
   <span id="status"></span>
@@ -448,6 +567,31 @@ function save() {
   };
   if (parameters.length > 0) config.parameters = parameters;
 
+  const valOnSave = document.getElementById('valOnSave').checked;
+  const valBeforeExecute = document.getElementById('valBeforeExecute').value;
+  const csv = id => document.getElementById(id).value
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const valSharedDirs = csv('valSharedDirs');
+
+  config.validation = {
+    onSave: valOnSave,
+    beforeExecute: valBeforeExecute,
+    options: {
+      checkReferences: document.getElementById('valCheckReferences').checked,
+      checkDuplicateIds: document.getElementById('valCheckDuplicateIds').checked,
+      checkPatientLinkage: document.getElementById('valCheckPatientLinkage').checked,
+      checkRequiredFields: document.getElementById('valCheckRequiredFields').checked,
+      checkMadieStructure: document.getElementById('valCheckMadieStructure').checked,
+      ...(valSharedDirs.length > 0 ? { sharedDirs: valSharedDirs } : {}),
+    },
+    profile: document.getElementById('valProfile').value,
+    packages: csv('valPackages'),
+    suppress: csv('valSuppress'),
+    downgrade: csv('valDowngrade'),
+  };
+
   vscode.postMessage({ type: 'save', config });
   document.getElementById('status').textContent = 'Saving\u2026';
 }
@@ -482,6 +626,11 @@ window.addEventListener('message', event => {
         void this.panel.webview.postMessage({ type: 'save-result', ok: false });
         return false;
       }
+    }
+    const validation = normalizeValidationConfig(updated.validation, this.config.validation);
+    updated = { ...updated, validation };
+    if (!validation) {
+      delete updated.validation;
     }
     const data = JSON.stringify(updated, null, 2);
     try {
