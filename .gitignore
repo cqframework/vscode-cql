@@ -10,3 +10,5 @@ bin
 coverage
 src/__test__/resources/simple-project/input/tests/results
 build
+__pycache__/
+*.pyc
