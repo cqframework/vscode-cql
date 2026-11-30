@@ -14,6 +14,7 @@ const EXPECTED_COMMANDS = [
   'cql.debug.toggle-step-granularity',
   'cql.debug.ast.reveal-cql',
   // Global commands
+  'cql.test-case.validate',
   'cql.execute.select-libraries',
   'cql.open.server-log',
   'cql.open.client-log',

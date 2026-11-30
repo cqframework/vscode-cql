@@ -221,6 +221,11 @@
         "icon": "$(symbol-structure)"
       },
       {
+        "command": "cql.test-case.validate",
+        "title": "Validate Test Case Resources",
+        "category": "CQL"
+      },
+      {
         "command": "cql.explorer.test-case.debug",
         "title": "Debug Test Case",
         "category": "CQL Explorer",
@@ -768,6 +773,13 @@
           "when": "view == cql-libraries && cql.sortDescending",
           "group": "2_sort@1"
         }
+      ],
+      "explorer/context": [
+        {
+          "command": "cql.test-case.validate",
+          "group": "cql@1",
+          "when": "resourceScheme == file && (resourceExtname == .json || explorerResourceIsFolder) && resourcePath =~ /input[\\\\/]tests/"
+        }
       ]
     },
     "views": {
@@ -866,7 +878,7 @@
     "cql-language-server": {
       "groupId": "org.opencds.cqf.cql.ls",
       "artifactId": "cql-ls-server",
-      "version": "5.0.0"
+      "version": "5.1.0"
     }
   },
   "devDependencies": {

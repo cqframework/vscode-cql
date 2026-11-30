@@ -7,6 +7,7 @@ import { CqlLibrary, CqlProject, CqlProjectEvents } from '../model/cqlProject';
 import { CqlSolution } from '../model/cqlSolution';
 import { CqlParametersConfig } from '../model/parameters';
 import { TestCaseExclusion } from '../model/testCase';
+import { ValidateTestCaseOptions } from '../cql-service/cqlService.validateTestCase';
 import * as log from '../log-services/logger';
 import { toGlobPath } from './fileHelper';
 
@@ -20,11 +21,26 @@ export interface CqlPaths {
   testDirectoryPath: Uri;
 }
 
+export interface TestCaseValidationConfig {
+  onSave?: boolean;
+  beforeExecute?: 'off' | 'warn' | 'block';
+  options?: ValidateTestCaseOptions;
+  /** FHIR profile validation (HL7 core engine). Off unless set. */
+  profile?: 'off' | 'quick' | 'full';
+  /** Core validator message ids (or message text) to drop. */
+  suppress?: string[];
+  /** Core validator message ids to report as warnings instead of errors. */
+  downgrade?: string[];
+  /** `id#version` FHIR packages to load on top of the IG's dependsOn, e.g. `hl7.fhir.us.qicore#6.0.0`. */
+  packages?: string[];
+}
+
 export interface TestConfig {
   testCasesToExclude: TestCaseExclusion[];
   parameters?: CqlParametersConfig;
   resultFormat: 'individual' | 'flat';
   flatResultsInSubfolder?: boolean;
+  validation?: TestCaseValidationConfig;
 }
 
 const DEFAULT_TEST_CONFIG: TestConfig = { testCasesToExclude: [], resultFormat: 'flat', flatResultsInSubfolder: false }
@@ -132,6 +148,7 @@ export function loadTestConfig(testConfigPath: Uri): TestConfig {
       testCasesToExclude: parsed.testCasesToExclude ?? DEFAULT_TEST_CONFIG.testCasesToExclude,
       resultFormat: parsed.resultFormat ?? DEFAULT_TEST_CONFIG.resultFormat,
       flatResultsInSubfolder: parsed.flatResultsInSubfolder ?? DEFAULT_TEST_CONFIG.flatResultsInSubfolder,
+      validation: parsed.validation,
     };
   } catch (error) {
     log.error('Error reading config file', error);

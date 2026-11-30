@@ -62,6 +62,15 @@ export namespace Commands {
   export const DEBUG_TEST_CASE_COMMAND = 'cql.editor.debug-test-case';
 
   /*
+   * Validate Test Case Resources
+   */
+  export const VALIDATE_TEST_CASE_COMMAND = 'cql.test-case.validate';
+  export const VALIDATE_TEST_CASE = 'org.opencds.cqf.cql.ls.validateTestCase';
+  export const PREWARM_PROFILE_VALIDATION = 'org.opencds.cqf.cql.ls.prewarmProfileValidation';
+  export const EXPLORER_VALIDATE_TEST_CASE = 'cql.explorer.test-case.validate';
+  export const EXPLORER_VALIDATE_ALL_TEST_CASES = 'cql.explorer.test-cases.validate-all';
+
+  /*
    * Open settings.json
    */
   export const OPEN_JSON_SETTINGS = 'workbench.action.openSettingsJson';

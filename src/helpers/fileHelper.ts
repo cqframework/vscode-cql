@@ -43,6 +43,23 @@ export function toGlobPath(fsPath: string): string {
   return fsPath.replace(/\\/g, '/');
 }
 
+/**
+ * Checks whether childPath sits under parentPath (or is equal to parentPath).
+ * Handles POSIX and Windows paths case-insensitively when appropriate.
+ */
+export function isUnder(childPath: string, parentPath: string): boolean {
+  const normChild = childPath.replace(/\\/g, '/');
+  const normParent = parentPath.replace(/\\/g, '/');
+  const isWin =
+    process.platform === 'win32' ||
+    /^[a-zA-Z]:/.test(normChild) ||
+    /^[a-zA-Z]:/.test(normParent);
+  const c = isWin ? normChild.toLowerCase() : normChild;
+  const p = isWin ? normParent.toLowerCase() : normParent;
+  const pWithSlash = p.endsWith('/') ? p : p + '/';
+  return c === p || c.startsWith(pWithSlash);
+}
+
 /** Extracts the version string from a CQL library declaration, e.g. `library Foo version '1.0.0'` → `'1.0.0'`. */
 export function extractLibraryVersion(cqlSource: string): string | undefined {
   return cqlSource.match(/^library\s+\S+\s+version\s+'([^']+)'/m)?.[1];
