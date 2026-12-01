@@ -38,6 +38,21 @@ To build and run the extension locally, you will need:
 3. Install dependencies: `npm install`
 4. Start the TypeScript compiler: `npm run watch` (This will watch for changes and recompile automatically).
 
+### Test Content Submodule
+
+Manual testing uses
+[cql-test-content](https://github.com/cqframework/cql-test-content),
+included as the `test-content` git submodule.
+
+- After cloning, run `git submodule update --init`, or clone with
+  `--recurse-submodules`.
+- The "Run Extension" launch configuration opens `test-content` as its
+  workspace.
+- Expected results for each library and test case are in
+  `test-content/EXPECTED.md`.
+- `npm test` uses the small fixture in
+  `src/__test__/resources/test-workspace` and does not need the submodule.
+
 ## Running and Debugging
 
 1. Open the project folder in VS Code.

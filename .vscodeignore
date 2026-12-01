@@ -20,3 +20,5 @@ out/
 .github/
 .vscodeignore.local
 scripts/
+test-content/
+.gitmodules
