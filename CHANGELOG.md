@@ -23,6 +23,12 @@ Date: 2026-12-17
   * Validation section in the config editor
   * suite folders are expanded to their individual case folders before validation, so suite-level JSON (e.g. `Group-*.json`) is not treated as a test case
   * `validation` block added to the `config.json(c)` JSON schema, which now also applies to `config.json`
+* add a PlanDefinition and Questionnaire viewer (#205), opened with **Open With… > CQL FHIR Resource Editor** on files with `PlanDefinition` or `Questionnaire` in the name, or files in a `plandefinition/` or `questionnaire/` folder:
+  * PlanDefinition graph: actions drawn as decision, outcome and input nodes with their condition expressions (React Flow), flagging conditions whose CQL expression isn't defined in the library
+  * questionnaire-style PlanDefinitions (`cpg-questionnaire-generate`) get a **Graph / Questionnaire** toggle that shows the generated Questionnaire
+  * Questionnaire form preview, with `answerValueSet` value sets resolved from local `input/vocabulary/valueset/` files (no terminology server)
+  * **Save Response** writes a QuestionnaireResponse to `input/tests/questionnaire-responses/` in a CQL project, so responses aren't published by the IG Publisher
+  * runs entirely in the extension and needs no language server changes; see `docs/adr/0001-plandefinition-questionnaire-viewer.md`
 
 
 ## v1.0.0
