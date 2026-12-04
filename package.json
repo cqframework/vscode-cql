@@ -80,6 +80,27 @@
         "path": "./syntaxes/ast.tmLanguage.json"
       }
     ],
+    "customEditors": [
+      {
+        "viewType": "cql.fhirResource.editor",
+        "displayName": "CQL FHIR Resource Editor",
+        "selector": [
+          {
+            "filenamePattern": "*[Pp]lan[Dd]efinition*.json"
+          },
+          {
+            "filenamePattern": "*/[Pp]lan[Dd]efinition/*.json"
+          },
+          {
+            "filenamePattern": "*[Qq]uestionnaire*.json"
+          },
+          {
+            "filenamePattern": "*/[Qq]uestionnaire/*.json"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
     "commands": [
       {
         "command": "cql.editor.execute",
@@ -900,8 +921,10 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
+    "compile": "npm run compile:webview && tsc -p ./",
+    "compile:webview": "cd webview-ui && npx vite build",
     "watch": "tsc -watch -p ./",
+    "watch:webview": "cd webview-ui && npx vite build --watch",
     "package": "node scripts/clean-dist.js && npx @vscode/vsce package --out build",
     "package:local": "npm run compile && node scripts/download-jar.js && npx @vscode/vsce package --out build --ignoreFile .vscodeignore.local",
     "pretest": "node scripts/clean-dist.js && npm run compile",
