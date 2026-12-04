@@ -1,0 +1,191 @@
+import * as fs from 'fs'
+import * as path from 'path'
+
+export interface ValueSetResolutionResult {
+  questionnaire: any
+  warnings: string[]
+}
+
+function findVocabularyDir(startPath: string): string | null {
+  let dir = path.dirname(startPath)
+  while (true) {
+    if (fs.existsSync(path.join(dir, 'ig.ini'))) {
+      const vocabDir = path.join(dir, 'input', 'vocabulary', 'valueset')
+      if (fs.existsSync(vocabDir)) {
+        return vocabDir
+      }
+      return path.join(dir, 'input', 'vocabulary', 'valueset')
+    }
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return null
+}
+
+function collectValueSetUrls(q: any): string[] {
+  const urls = new Set<string>()
+  function walk(items: any[]) {
+    for (const item of items || []) {
+      if (item.answerValueSet && !item.answerValueSet.startsWith('#')) {
+        urls.add(item.answerValueSet)
+      }
+      if (item.item) walk(item.item)
+    }
+  }
+  walk(q.item)
+  return Array.from(urls)
+}
+
+function extractIdFromUrl(url: string): string {
+  if (url.startsWith('urn:oid:')) {
+    return url.slice(8)
+  }
+  try {
+    const parsed = new URL(url)
+    const segments = parsed.pathname.split('/').filter(Boolean)
+    if (segments.length > 0) return segments[segments.length - 1]
+  } catch {
+    // not a valid URL, fall through
+  }
+  return url.replace(/[^a-zA-Z0-9\-\.]/g, '-').replace(/^-+|-+$/g, '') || 'unknown'
+}
+
+function buildExpansion(valueSet: any): any {
+  const contains: any[] = []
+  for (const include of valueSet.compose?.include || []) {
+    if (include.concept) {
+      for (const concept of include.concept) {
+        contains.push({
+          system: include.system,
+          code: concept.code,
+          display: concept.display || concept.code,
+        })
+      }
+    }
+  }
+  return {
+    timestamp: new Date().toISOString(),
+    contains,
+  }
+}
+
+function createDummyValueSet(id: string, url: string): any {
+  return {
+    resourceType: 'ValueSet',
+    id,
+    url,
+    status: 'draft',
+    expansion: {
+      timestamp: new Date().toISOString(),
+      contains: [
+        {
+          code: 'unavailable',
+          display: `[Terminology not loaded] ${url}`,
+          system: 'http://example.org/placeholder-system',
+        },
+      ],
+    },
+  }
+}
+
+function rewriteAnswerValueSets(q: any, knownIds: Map<string, string>): any {
+  const clone = JSON.parse(JSON.stringify(q))
+  function walk(items: any[]) {
+    for (const item of items || []) {
+      if (item.answerValueSet && !item.answerValueSet.startsWith('#')) {
+        const id = extractIdFromUrl(item.answerValueSet)
+        if (knownIds.has(id)) {
+          item.answerValueSet = `#${id}`
+        }
+      }
+      if (item.item) walk(item.item)
+    }
+  }
+  walk(clone.item)
+  return clone
+}
+
+export function resolveQuestionnaireValueSets(
+  questionnaire: any,
+  documentFsPath: string
+): ValueSetResolutionResult {
+  const warnings: string[] = []
+  const allRefs = collectValueSetUrls(questionnaire)
+
+  if (allRefs.length === 0) {
+    return { questionnaire, warnings }
+  }
+
+  const vocabularyDir = findVocabularyDir(documentFsPath)
+
+  if (!vocabularyDir) {
+    for (const url of allRefs) {
+      warnings.push(`No IG project found — cannot resolve terminology locally: ${url}`)
+    }
+  }
+
+  const contained: any[] = []
+  const idToUrl = new Map<string, string>()
+
+  for (const url of allRefs) {
+    const id = extractIdFromUrl(url)
+    idToUrl.set(id, url)
+
+    let valueSet: any | null = null
+
+    if (vocabularyDir) {
+      const filePath = path.join(vocabularyDir, `valueset-${id}.json`)
+      try {
+        if (fs.existsSync(filePath)) {
+          const content = fs.readFileSync(filePath, 'utf-8')
+          valueSet = JSON.parse(content)
+        }
+      } catch {
+        // corrupt file — fall through to dummy
+      }
+    }
+
+    if (valueSet) {
+      if (!valueSet.expansion) {
+        const expansion = buildExpansion(valueSet)
+        if (expansion.contains.length > 0) {
+          valueSet.expansion = expansion
+        } else {
+          warnings.push(
+            `ValueSet has no inline concepts or expansion — cannot resolve locally: ${url}` +
+            `\n  File: input/vocabulary/valueset/valueset-${id}.json`
+          )
+          valueSet = null
+        }
+      }
+    }
+
+    if (!valueSet) {
+      if (vocabularyDir) {
+        warnings.push(
+          `ValueSet not found locally: ${url}` +
+          `\n  Add: input/vocabulary/valueset/valueset-${id}.json`
+        )
+      }
+      valueSet = createDummyValueSet(id, url)
+    }
+
+    valueSet.id = id
+    contained.push(valueSet)
+  }
+
+  const rewritten = rewriteAnswerValueSets(questionnaire, idToUrl)
+
+  const existingContained = rewritten.contained || []
+  const existingIds = new Set(existingContained.map((r: any) => r.id))
+  const newContained = contained.filter((r) => !existingIds.has(r.id))
+
+  return {
+    questionnaire: {
+      ...rewritten,
+      contained: [...existingContained, ...newContained],
+    },
+    warnings,
+  }
+}
