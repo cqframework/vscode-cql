@@ -7,6 +7,13 @@
 Date: 2026-11-17
 
 * bump version to 1.1.0 (pre-release)
+* add a PlanDefinition and Questionnaire viewer (#205), opened with **Open With… > CQL FHIR Resource Editor** on files with `PlanDefinition` or `Questionnaire` in the name, or files in a `plandefinition/` or `questionnaire/` folder:
+  * PlanDefinition graph: actions drawn as decision, outcome and input nodes with their condition expressions (React Flow), flagging conditions whose CQL expression isn't defined in the library
+  * questionnaire-style PlanDefinitions (`cpg-questionnaire-generate`) get a **Graph / Questionnaire** toggle that shows the generated Questionnaire
+  * Questionnaire form preview, with `answerValueSet` value sets resolved from local `input/vocabulary/valueset/` files (no terminology server)
+  * **Save Response** writes a QuestionnaireResponse to `input/tests/questionnaire-responses/` in a CQL project, so responses aren't published by the IG Publisher
+  * runs entirely in the extension and needs no language server changes; see `docs/adr/0001-plandefinition-questionnaire-viewer.md`
+* validate the test case folders in a suite one at a time, working around a CQL Language Server 5.1.0 and earlier limitation
 * read the test case description from `cqm-testCaseDescription` (Quality Measure IG, written by MADiE) as well as `cqfm-testCaseDescription`, preferring CQM (#201)
 * config.jsonc schema: parameter values are CQL literals; String values must be single-quoted, e.g. `'HMO'` (#198)
 * exclude compiled unit tests (`dist/__test__`) from the VSIX (#197)

@@ -126,6 +126,14 @@ suite('findTestCasesFolder()', () => {
     expect(result.deviations).to.be.empty;
   });
 
+  test('questionnaire-responses/ subdirectory is not treated as a resource type dir', () => {
+    // The Questionnaire viewer saves responses here; a library-named folder inside it is not a test case folder.
+    mkdir(path.join(testDir, 'input', 'tests', 'questionnaire-responses', 'MyMeasure'));
+    const result = findTestCasesFolder(testDir, 'MyMeasure');
+    expect(result.folder).to.be.null;
+    expect(result.deviations).to.be.empty;
+  });
+
   test('__MACOSX/ subdirectory is not treated as a resource type dir', () => {
     mkdir(path.join(testDir, 'input', 'tests', '__MACOSX', 'MyMeasure'));
     const result = findTestCasesFolder(testDir, 'MyMeasure');
