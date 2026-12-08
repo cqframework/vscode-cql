@@ -5,8 +5,11 @@ import * as os from 'os';
 import sinon from 'sinon';
 import * as vscode from 'vscode';
 import {
+  classifyDocument,
   FhirResourceEditorProvider,
+  isValidMessage,
   planDefinitionUpdateMessage,
+  safePlanDefinitionUpdateMessage,
   questionnaireResponsePath,
 } from '../../../views/fhirResourceEditor';
 
@@ -95,6 +98,50 @@ suite('FhirResourceEditorProvider', () => {
 
     await provider.resolveCustomTextEditor(document, fake.panel, {} as vscode.CancellationToken);
     expect(fake.panel.webview.html).to.contain('Not a supported FHIR resource');
+  });
+
+  async function replaceText(doc: vscode.TextDocument, text: string) {
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(doc.uri, new vscode.Range(0, 0, doc.lineCount, 0), text);
+    await vscode.workspace.applyEdit(edit);
+    await new Promise(r => setTimeout(r, 500)); // past the 200ms debounce
+  }
+
+  async function openTemp(content: string) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fhir-editor-'));
+    const file = path.join(dir, 'Resource.json');
+    fs.writeFileSync(file, content);
+    return { dir, doc: await vscode.workspace.openTextDocument(vscode.Uri.file(file)) };
+  }
+
+  test('recovers after invalid JSON becomes valid', async () => {
+    const { dir, doc } = await openTemp('{');
+    const fake = createFakePanel();
+    try {
+      await makeProvider().resolveCustomTextEditor(doc, fake.panel, {} as vscode.CancellationToken);
+      const errorPage = fake.panel.webview.html;
+      expect(errorPage).to.contain('Invalid JSON');
+      await replaceText(doc, JSON.stringify({ resourceType: 'PlanDefinition', id: 'x' }));
+      expect(fake.panel.webview.html).to.not.equal(errorPage);
+      expect(fake.panel.webview.html).to.not.contain('Invalid JSON');
+    } finally {
+      fake.dispose();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('re-renders when resourceType changes from unsupported to PlanDefinition', async () => {
+    const { dir, doc } = await openTemp(JSON.stringify({ resourceType: 'Patient' }));
+    const fake = createFakePanel();
+    try {
+      await makeProvider().resolveCustomTextEditor(doc, fake.panel, {} as vscode.CancellationToken);
+      expect(fake.panel.webview.html).to.contain('Not a supported FHIR resource');
+      await replaceText(doc, JSON.stringify({ resourceType: 'PlanDefinition', id: 'x' }));
+      expect(fake.panel.webview.html).to.not.contain('Not a supported FHIR resource');
+    } finally {
+      fake.dispose();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -322,5 +369,52 @@ suite('planDefinitionUpdateMessage', () => {
     const layout = { positions: { a1: { x: 1, y: 2 } } } as any;
     const msg = planDefinitionUpdateMessage({ resourceType: 'PlanDefinition', action: [] }, layout);
     expect(msg.savedLayout).to.equal(layout);
+  });
+});
+
+suite('classifyDocument', () => {
+  test('classifies each kind', () => {
+    expect(classifyDocument('{').kind).to.equal('invalid');
+    expect(classifyDocument(JSON.stringify({ resourceType: 'PlanDefinition' })).kind).to.equal('planDef');
+    expect(classifyDocument(JSON.stringify({ resourceType: 'Questionnaire', item: [] })).kind).to.equal('questionnaire');
+    expect(classifyDocument(JSON.stringify({ resourceType: 'Patient' })).kind).to.equal('unsupported');
+    expect(classifyDocument('null').kind).to.equal('unsupported');
+  });
+
+  test('QuestionnaireResponse is unsupported with a pointer to the Questionnaire', () => {
+    const c = classifyDocument(JSON.stringify({ resourceType: 'QuestionnaireResponse' }));
+    expect(c.kind).to.equal('unsupported');
+    expect((c as { message: string }).message).to.contain('Open the Questionnaire');
+  });
+});
+
+suite('safePlanDefinitionUpdateMessage', () => {
+  test('returns ok for a valid PlanDefinition', () => {
+    expect(safePlanDefinitionUpdateMessage({ resourceType: 'PlanDefinition' }).ok).to.equal(true);
+  });
+
+  test('reports an error instead of throwing when building fails', () => {
+    const bad = { resourceType: 'PlanDefinition', get library(): never { throw new Error('boom'); } };
+    const res = safePlanDefinitionUpdateMessage(bad);
+    expect(res.ok).to.equal(false);
+    expect((res as { error: string }).error).to.contain('boom');
+  });
+});
+
+suite('isValidMessage', () => {
+  test('rejects non-objects and missing type', () => {
+    expect(isValidMessage(null)).to.equal(false);
+    expect(isValidMessage('ready')).to.equal(false);
+    expect(isValidMessage({ type: 1 })).to.equal(false);
+  });
+
+  test('checks payloads of HIGHLIGHT_LINE, SAVE_RESPONSE and SAVE_LAYOUT', () => {
+    expect(isValidMessage({ type: 'ready' })).to.equal(true);
+    expect(isValidMessage({ type: 'HIGHLIGHT_LINE', path: 'id' })).to.equal(true);
+    expect(isValidMessage({ type: 'HIGHLIGHT_LINE', path: 5 })).to.equal(false);
+    expect(isValidMessage({ type: 'SAVE_RESPONSE' })).to.equal(false);
+    expect(isValidMessage({ type: 'SAVE_RESPONSE', questionnaireResponse: {} })).to.equal(true);
+    expect(isValidMessage({ type: 'SAVE_LAYOUT', positions: {}, viewport: { x: 0 } })).to.equal(true);
+    expect(isValidMessage({ type: 'SAVE_LAYOUT', positions: 'x' })).to.equal(false);
   });
 });

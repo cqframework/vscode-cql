@@ -57,6 +57,71 @@ export function planDefinitionUpdateMessage(planDef: any, savedLayout?: SavedLay
   };
 }
 
+export type DocumentClassification =
+  | { kind: 'planDef'; planDef: any }
+  | { kind: 'questionnaire'; original: any; questionnaire: any; warnings: string[] }
+  | { kind: 'invalid'; message: string }
+  | { kind: 'unsupported'; message: string };
+
+/** Parses a document's text and decides how the editor should present it. Pure apart from value-set resolution. */
+export function classifyDocument(text: string, fsPath?: string): DocumentClassification {
+  let parsed: any;
+  try {
+    parsed = JSON.parse(text);
+  } catch (err) {
+    log.error('Failed to parse JSON', err);
+    return { kind: 'invalid', message: 'Invalid JSON' };
+  }
+  const resourceType = parsed?.resourceType;
+  if (resourceType === 'PlanDefinition') return { kind: 'planDef', planDef: parsed };
+  if (resourceType === 'Questionnaire') {
+    const result = resolveQuestionnaireValueSets(parsed, fsPath ?? '');
+    return { kind: 'questionnaire', original: parsed, questionnaire: result.questionnaire, warnings: result.warnings };
+  }
+  if (resourceType === 'QuestionnaireResponse') {
+    return {
+      kind: 'unsupported',
+      message: 'QuestionnaireResponses cannot be viewed here. Open the Questionnaire instead.',
+    };
+  }
+  log.warn(`Unsupported resourceType=${resourceType}, showing error`);
+  return { kind: 'unsupported', message: 'Not a supported FHIR resource' };
+}
+
+/** Like planDefinitionUpdateMessage, but reports a build failure instead of throwing. */
+export function safePlanDefinitionUpdateMessage(
+  planDef: any,
+  savedLayout?: SavedLayout,
+): { ok: true; message: ReturnType<typeof planDefinitionUpdateMessage> } | { ok: false; error: string } {
+  try {
+    return { ok: true, message: planDefinitionUpdateMessage(planDef, savedLayout) };
+  } catch (err) {
+    log.error('Failed to build PlanDefinition update message', err);
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/** Shape check for messages from the webview; the handler ignores anything that fails. */
+export function isValidMessage(m: unknown): m is { type: string; [key: string]: any } {
+  if (typeof m !== 'object' || m === null) return false;
+  const msg = m as Record<string, unknown>;
+  if (typeof msg.type !== 'string') return false;
+  switch (msg.type) {
+    case 'HIGHLIGHT_LINE':
+      return typeof msg.path === 'string';
+    case 'SAVE_RESPONSE':
+      return typeof msg.questionnaireResponse === 'object' && msg.questionnaireResponse !== null;
+    case 'SAVE_LAYOUT':
+      return (
+        typeof msg.positions === 'object' &&
+        msg.positions !== null &&
+        (msg.viewport === undefined || (typeof msg.viewport === 'object' && msg.viewport !== null))
+      );
+    default:
+      return true;
+  }
+}
+
 export function register(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.window.registerCustomEditorProvider(
@@ -85,76 +150,76 @@ export class FhirResourceEditorProvider implements vscode.CustomTextEditorProvid
       localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview')],
     };
 
-    let planDef: any;
-    let questionnaire: any | undefined;
-    try {
-      planDef = JSON.parse(document.getText());
-      log.debug(`JSON parsed successfully, resourceType=${planDef.resourceType}`);
-    } catch (err) {
-      log.error('Failed to parse JSON', err);
-      webviewPanel.webview.html = this.errorHtml('Invalid JSON');
-      return;
-    }
-
-    if (planDef.resourceType === 'PlanDefinition') {
-      if (isQuestionnairePlanDef(planDef)) {
-        log.info(
-          `Resolving questionnaire-type PlanDefinition: ${planDef.id || 'unnamed'} (graph, with Questionnaire toggle)`,
-        );
-      } else {
-        log.info(`Resolving PlanDefinition: ${planDef.id || 'unnamed'} (${planDef.action?.length ?? 0} actions)`);
-      }
-    } else if (planDef.resourceType === 'Questionnaire') {
-      const result = resolveQuestionnaireValueSets(planDef, document.uri.fsPath);
-      questionnaire = result.questionnaire;
-      for (const w of result.warnings) log.warn(w);
-      log.info(
-        `Resolving Questionnaire: ${planDef.id || 'unnamed'} (${result.questionnaire.contained?.length ?? 0} contained ValueSets, ${result.warnings.length} warnings)`,
-      );
-    } else {
-      log.warn(`Unsupported resourceType=${planDef.resourceType}, showing error`);
-      webviewPanel.webview.html = this.errorHtml('Not a supported FHIR resource');
-      return;
-    }
-
-    webviewPanel.webview.html = this.getHtmlForWebview(webviewPanel.webview);
+    let state = classifyDocument(document.getText(), document.uri.fsPath);
+    // What the webview currently shows: a classified kind, or 'error' when an error page is displayed.
+    let rendered: DocumentClassification['kind'] | 'error' = state.kind;
     let debounce: NodeJS.Timeout | undefined;
+
+    const showError = (message: string) => {
+      rendered = 'error';
+      webviewPanel.webview.html = this.errorHtml(message);
+    };
+
+    const render = () => {
+      rendered = state.kind;
+      if (state.kind === 'planDef') {
+        log.info(`Resolving PlanDefinition: ${state.planDef.id || 'unnamed'}`);
+      } else if (state.kind === 'questionnaire') {
+        for (const w of state.warnings) log.warn(w);
+        log.info(`Resolving Questionnaire: ${state.original.id || 'unnamed'} (${state.warnings.length} warnings)`);
+      }
+      webviewPanel.webview.html =
+        state.kind === 'planDef' || state.kind === 'questionnaire'
+          ? this.getHtmlForWebview(webviewPanel.webview)
+          : this.errorHtml(state.message);
+    };
+
+    /** Posts the current state to the webview; a build failure is logged and shown instead of leaving a blank view. */
+    const postCurrent = () => {
+      if (state.kind === 'questionnaire') {
+        webviewPanel.webview.postMessage({
+          type: 'UPDATE_DATA',
+          resourceType: 'Questionnaire',
+          questionnaire: state.questionnaire,
+        });
+      } else if (state.kind === 'planDef') {
+        const built = safePlanDefinitionUpdateMessage(state.planDef, this.savedLayout(document));
+        if (built.ok) {
+          webviewPanel.webview.postMessage(built.message);
+        } else {
+          showError(`Failed to build the PlanDefinition view: ${built.error}`);
+        }
+      }
+    };
+
+    render();
 
     const changeSubscription = vscode.workspace.onDidChangeTextDocument(e => {
       if (e.document.uri.toString() !== document.uri.toString()) return;
       clearTimeout(debounce);
       debounce = setTimeout(() => {
-        try {
-          const updated = JSON.parse(e.document.getText());
-          if (updated.resourceType === 'PlanDefinition') {
-            webviewPanel.webview.postMessage(planDefinitionUpdateMessage(updated, this.savedLayout(document)));
-          } else if (updated.resourceType === 'Questionnaire') {
-            const result = resolveQuestionnaireValueSets(updated, document.uri.fsPath);
-            for (const w of result.warnings) log.warn(w);
-            webviewPanel.webview.postMessage({
-              type: 'UPDATE_DATA',
-              resourceType: 'Questionnaire',
-              questionnaire: result.questionnaire,
-            });
-          }
-        } catch (err) {
-          log.debug(`Document edit produced invalid JSON, ignoring: ${String(err)}`);
+        const next = classifyDocument(e.document.getText(), document.uri.fsPath);
+        if (next.kind === 'invalid' && rendered !== 'invalid') {
+          log.debug('Document edit produced invalid JSON, keeping current view');
+          return;
+        }
+        state = next;
+        if (next.kind !== rendered) {
+          render();
+        } else {
+          postCurrent();
         }
       }, 200);
     });
 
-    webviewPanel.webview.onDidReceiveMessage((message: any) => {
+    webviewPanel.webview.onDidReceiveMessage((message: unknown) => {
+      if (!isValidMessage(message)) {
+        log.warn(`Ignoring malformed webview message: ${JSON.stringify(message)?.slice(0, 200)}`);
+        return;
+      }
       switch (message.type) {
         case 'ready':
-          if (questionnaire) {
-            webviewPanel.webview.postMessage({
-              type: 'UPDATE_DATA',
-              resourceType: 'Questionnaire',
-              questionnaire,
-            });
-          } else {
-            webviewPanel.webview.postMessage(planDefinitionUpdateMessage(planDef, this.savedLayout(document)));
-          }
+          postCurrent();
           break;
         case 'HIGHLIGHT_LINE':
           this.revealJsonPath(document, message.path);
@@ -178,6 +243,7 @@ export class FhirResourceEditorProvider implements vscode.CustomTextEditorProvid
     });
 
     webviewPanel.onDidDispose(() => {
+      clearTimeout(debounce);
       changeSubscription.dispose();
     });
   }
