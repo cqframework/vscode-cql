@@ -262,6 +262,7 @@ suite('FhirResourceEditorProvider.saveQuestionnaireResponse', () => {
   let tmpDir: string;
   let infoStub: sinon.SinonStub;
   let errorStub: sinon.SinonStub;
+  let warningStub: sinon.SinonStub;
 
   function makeProvider() {
     const ext = vscode.extensions.getExtension('cqframework.cql')!;
@@ -274,6 +275,7 @@ suite('FhirResourceEditorProvider.saveQuestionnaireResponse', () => {
     // Resolve to undefined = the user dismissed the notification without choosing an action.
     infoStub = sinon.stub(vscode.window, 'showInformationMessage').resolves(undefined);
     errorStub = sinon.stub(vscode.window, 'showErrorMessage').resolves(undefined);
+    warningStub = sinon.stub(vscode.window, 'showWarningMessage').resolves(undefined);
   });
 
   teardown(() => {
@@ -311,16 +313,57 @@ suite('FhirResourceEditorProvider.saveQuestionnaireResponse', () => {
   test('says Updated when a previous response is overwritten', async () => {
     const source = vscode.Uri.file(path.join(tmpDir, 'PlanDefinition-Pre-Op.json'));
     fs.writeFileSync(path.join(tmpDir, 'QuestionnaireResponse-PlanDefinition-Pre-Op.json'), '{}');
+    warningStub.resolves('Overwrite');
 
     await makeProvider().saveQuestionnaireResponse(fakeDocument(source, '{}'), { resourceType: 'QuestionnaireResponse' });
 
     expect(infoStub.firstCall.args[0]).to.match(/^Updated QuestionnaireResponse: /);
   });
 
+  test('prompts before overwriting and writes when Overwrite is chosen', async () => {
+    const source = vscode.Uri.file(path.join(tmpDir, 'PlanDefinition-Confirm.json'));
+    const target = path.join(tmpDir, 'QuestionnaireResponse-PlanDefinition-Confirm.json');
+    fs.writeFileSync(target, '{}');
+    warningStub.resolves('Overwrite');
+    const response = { resourceType: 'QuestionnaireResponse', status: 'completed' };
+
+    await makeProvider().saveQuestionnaireResponse(fakeDocument(source, '{}'), response);
+
+    expect(warningStub.calledOnce).to.equal(true);
+    expect(warningStub.firstCall.args[0]).to.match(/QuestionnaireResponse-PlanDefinition-Confirm\.json already exists\. Overwrite it\?$/);
+    expect(warningStub.firstCall.args[1]).to.deep.equal({ modal: true });
+    expect(warningStub.firstCall.args[2]).to.equal('Overwrite');
+    expect(JSON.parse(fs.readFileSync(target, 'utf-8'))).to.deep.equal(response);
+  });
+
+  test('does not write when the overwrite prompt is dismissed', async () => {
+    const source = vscode.Uri.file(path.join(tmpDir, 'PlanDefinition-Dismissed.json'));
+    const target = path.join(tmpDir, 'QuestionnaireResponse-PlanDefinition-Dismissed.json');
+    fs.writeFileSync(target, '{"keep":true}');
+    // Stub already resolves undefined: the user dismissed the modal.
+
+    await makeProvider().saveQuestionnaireResponse(fakeDocument(source, '{}'), { resourceType: 'QuestionnaireResponse' });
+
+    expect(warningStub.calledOnce).to.equal(true);
+    expect(fs.readFileSync(target, 'utf-8')).to.equal('{"keep":true}');
+    expect(infoStub.called).to.equal(false);
+  });
+
+  test('does not prompt when saving a new response', async () => {
+    const source = vscode.Uri.file(path.join(tmpDir, 'Questionnaire-New.json'));
+
+    await makeProvider().saveQuestionnaireResponse(fakeDocument(source, '{}'), { resourceType: 'QuestionnaireResponse' });
+
+    expect(warningStub.called).to.equal(false);
+    expect(fs.existsSync(path.join(tmpDir, 'QuestionnaireResponse-New.json'))).to.equal(true);
+    expect(infoStub.firstCall.args[0]).to.match(/^Saved QuestionnaireResponse: /);
+  });
+
   test('shows an error and no confirmation when the write fails', async () => {
     const source = vscode.Uri.file(path.join(tmpDir, 'Questionnaire-Blocked.json'));
-    // A directory at the target path makes the file write fail.
+    // A directory at the target path makes the file write fail (and counts as "existing", so confirm first).
     fs.mkdirSync(path.join(tmpDir, 'QuestionnaireResponse-Blocked.json'));
+    warningStub.resolves('Overwrite');
 
     await makeProvider().saveQuestionnaireResponse(fakeDocument(source, '{}'), { resourceType: 'QuestionnaireResponse' });
 

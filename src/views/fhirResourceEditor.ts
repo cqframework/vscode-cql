@@ -348,6 +348,14 @@ export class FhirResourceEditorProvider implements vscode.CustomTextEditorProvid
       () => true,
       () => false,
     );
+    if (existed) {
+      const overwrite = await vscode.window.showWarningMessage(
+        `${vscode.workspace.asRelativePath(responseUri)} already exists. Overwrite it?`,
+        { modal: true },
+        'Overwrite',
+      );
+      if (overwrite !== 'Overwrite') return;
+    }
     const content = JSON.stringify(response, null, 2);
     try {
       await vscode.workspace.fs.createDirectory(vscode.Uri.file(path.dirname(responsePath)));
