@@ -61,7 +61,7 @@ interface PlanAction {
   description?: string
   input?: Array<{
     extension?: Array<{
-      url: string
+      url?: string
       valueString?: string
       valueExpression?: {
         language: string
@@ -74,9 +74,9 @@ interface PlanAction {
   }>
   condition?: Array<{
     kind: string
-    expression: {
-      language: string
-      expression: string
+    expression?: {
+      language?: string
+      expression?: string
       reference?: string
     }
   }>
@@ -168,7 +168,7 @@ function extractCqlRefs(action: PlanAction): CqlRef[] {
 
   for (const input of action.input || []) {
     for (const ext of input.extension || []) {
-      if (ext.url.includes('cpg-featureExpression') && ext.valueExpression) {
+      if (ext.url?.includes('cpg-featureExpression') && ext.valueExpression) {
         refs.push({
           library: ext.valueExpression.reference || '',
           expression: ext.valueExpression.expression,
@@ -178,7 +178,7 @@ function extractCqlRefs(action: PlanAction): CqlRef[] {
   }
 
   for (const cond of action.condition || []) {
-    if (cond.kind === 'applicability') {
+    if (cond.kind === 'applicability' && cond.expression?.expression) {
       refs.push({
         library: cond.expression.reference || '',
         expression: cond.expression.expression,
@@ -193,7 +193,7 @@ function extractInputQuestions(action: PlanAction): string[] {
   const questions: string[] = []
   for (const input of action.input || []) {
     for (const ext of input.extension || []) {
-      if (ext.url.includes('cpg-input-text') && ext.valueString) {
+      if (ext.url?.includes('cpg-input-text') && ext.valueString) {
         questions.push(ext.valueString)
       }
     }
@@ -201,14 +201,39 @@ function extractInputQuestions(action: PlanAction): string[] {
   return questions
 }
 
-let nodeCounter = 0
+interface IdContext {
+  used: Set<string>
+  reserved: Set<string>
+  counter: number
+}
 
-function nextId(): string {
-  return `n-${nodeCounter++}`
+function collectActionIds(actions: PlanAction[], into: Set<string>): void {
+  for (const a of actions) {
+    if (a.id) into.add(a.id)
+    if (a.action) collectActionIds(a.action, into)
+  }
+}
+
+function assignId(ctx: IdContext, userId?: string): string {
+  let id: string
+  if (userId) {
+    id = userId
+    for (let n = 2; ctx.used.has(id); n++) {
+      id = `${userId}~${n}`
+      while (ctx.reserved.has(id)) id = `${userId}~${++n}`
+    }
+  } else {
+    do {
+      id = `n-${ctx.counter++}`
+    } while (ctx.used.has(id) || ctx.reserved.has(id))
+  }
+  ctx.used.add(id)
+  return id
 }
 
 function planActionsToGraph(
   actions: PlanAction[],
+  ctx: IdContext,
   parentId?: string,
   depth = 0,
 ): PlanGraph {
@@ -217,7 +242,7 @@ function planActionsToGraph(
 
   for (let i = 0; i < actions.length; i++) {
     const action = actions[i]
-    const id = action.id || nextId()
+    const id = assignId(ctx, action.id)
     const title = action.title || 'Untitled Action'
     const description = action.description || ''
     const cqlRefs = extractCqlRefs(action)
@@ -280,7 +305,7 @@ function planActionsToGraph(
         })
       }
 
-      const childGraph = planActionsToGraph(action.action, id, depth + 1)
+      const childGraph = planActionsToGraph(action.action, ctx, id, depth + 1)
       nodes.push(...childGraph.nodes)
       edges.push(...childGraph.edges)
     } else {
@@ -317,12 +342,12 @@ function planActionsToGraph(
 }
 
 export function planToGraph(planDef: any): PlanGraph {
-  nodeCounter = 0
-
   if (!planDef || planDef.resourceType !== 'PlanDefinition') {
     return { nodes: [], edges: [] }
   }
 
   const rootActions = planDef.action || []
-  return planActionsToGraph(rootActions)
+  const reserved = new Set<string>()
+  collectActionIds(rootActions, reserved)
+  return planActionsToGraph(rootActions, { used: new Set(), reserved, counter: 0 })
 }

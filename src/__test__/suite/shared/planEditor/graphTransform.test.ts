@@ -168,3 +168,55 @@ suite('estimateNodeDimensions()', () => {
     });
   }
 });
+
+suite('planToGraph() — robustness and id uniqueness', () => {
+  const plan = (action: any[]) => ({ resourceType: 'PlanDefinition', action });
+  const leaf = (id?: string) => ({ id, title: 't', definitionCanonical: 'http://x/PAA-Approved' });
+
+  test('does not throw when extension.url is missing', () => {
+    const g = planToGraph(plan([{ id: 'a', title: 'A', input: [{ extension: [{ valueString: 'q' }] }], definitionCanonical: 'http://x/PAA-Denied' }]));
+    expect(g.nodes).to.have.length(1);
+  });
+
+  test('does not throw when condition.expression is missing', () => {
+    const g = planToGraph(plan([{ id: 'a', title: 'A', condition: [{ kind: 'applicability' }], definitionCanonical: 'http://x/PAA-Denied' }]));
+    expect(g.nodes).to.have.length(1);
+    expect(g.nodes[0].data.cqlRefs).to.have.length(0);
+  });
+
+  const dupPlan = () => plan([{ id: 'p', title: 'P', action: [leaf('dup'), leaf('dup'), leaf('dup')] }]);
+
+  test('duplicate action ids yield unique node ids', () => {
+    const ids = planToGraph(dupPlan()).nodes.map(n => n.id);
+    expect(new Set(ids).size).to.equal(ids.length);
+    expect(ids).to.include.members(['dup', 'dup~2', 'dup~3']);
+  });
+
+  test('edge ids are unique with duplicate ids', () => {
+    const ids = planToGraph(dupPlan()).edges.map(e => e.id);
+    expect(ids).to.have.length(3);
+    expect(new Set(ids).size).to.equal(3);
+  });
+
+  test('first occurrence keeps its original id', () => {
+    const g = planToGraph(dupPlan());
+    expect(g.nodes.filter(n => n.id === 'dup')).to.have.length(1);
+    expect(g.nodes[1].id).to.equal('dup');
+  });
+
+  test('generated ids skip a user-supplied n-0', () => {
+    const g = planToGraph(plan([leaf(undefined), leaf('n-0')]));
+    const ids = g.nodes.map(n => n.id);
+    expect(new Set(ids).size).to.equal(2);
+    expect(ids[0]).to.not.equal('n-0');
+    expect(ids[1]).to.equal('n-0');
+  });
+
+  test('repeated calls give identical ids', () => {
+    const p = plan([leaf(undefined), leaf('dup'), leaf('dup'), leaf(undefined)]);
+    const a = planToGraph(p);
+    const b = planToGraph(p);
+    expect(a.nodes.map(n => n.id)).to.deep.equal(b.nodes.map(n => n.id));
+    expect(a.edges.map(e => e.id)).to.deep.equal(b.edges.map(e => e.id));
+  });
+});
