@@ -37,7 +37,12 @@ function collectValueSetUrls(q: any): string[] {
   return Array.from(urls)
 }
 
-function extractIdFromUrl(url: string): string {
+export function stripVersion(canonical: string): string {
+  return canonical.split('|')[0]
+}
+
+export function extractIdFromUrl(rawUrl: string): string {
+  const url = stripVersion(rawUrl)
   if (url.startsWith('urn:oid:')) {
     return url.slice(8)
   }
@@ -49,6 +54,28 @@ function extractIdFromUrl(url: string): string {
     // not a valid URL, fall through
   }
   return url.replace(/[^a-zA-Z0-9\-\.]/g, '-').replace(/^-+|-+$/g, '') || 'unknown'
+}
+
+function buildUrlIndex(vocabularyDir: string): Map<string, any> {
+  const index = new Map<string, any>()
+  let files: string[] = []
+  try {
+    files = fs.readdirSync(vocabularyDir).filter((f) => f.endsWith('.json'))
+  } catch {
+    return index
+  }
+  for (const f of files) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(vocabularyDir, f), 'utf-8'))
+      if (parsed?.resourceType === 'ValueSet' && typeof parsed.url === 'string') {
+        const key = stripVersion(parsed.url)
+        if (!index.has(key)) index.set(key, parsed)
+      }
+    } catch {
+      // unparseable file — skip
+    }
+  }
+  return index
 }
 
 function buildExpansion(valueSet: any): any {
@@ -127,6 +154,7 @@ export function resolveQuestionnaireValueSets(
 
   const contained: any[] = []
   const idToUrl = new Map<string, string>()
+  let urlIndex: Map<string, any> | undefined
 
   for (const url of allRefs) {
     const id = extractIdFromUrl(url)
@@ -143,6 +171,11 @@ export function resolveQuestionnaireValueSets(
         }
       } catch {
         // corrupt file — fall through to dummy
+      }
+      if (!valueSet) {
+        urlIndex ??= buildUrlIndex(vocabularyDir)
+        const hit = urlIndex.get(stripVersion(url))
+        if (hit) valueSet = JSON.parse(JSON.stringify(hit))
       }
     }
 
