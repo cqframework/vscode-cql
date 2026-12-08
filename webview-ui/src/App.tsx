@@ -8,8 +8,8 @@ import type { CqlIndexMap } from './components/CqlDrawer'
 import type { Viewport } from '@xyflow/react'
 import { logInfo, logError } from './webviewLogger'
 import { getVsCodeApi } from './vscodeApi'
+import type { LayoutDirection } from './hooks/useDagreLayout'
 
-type ViewMode = 'tb' | 'lr'
 
 type AppState =
   // `questionnaire` is set for questionnaire-style PlanDefinitions (cpg-questionnaire-generate); the
@@ -28,7 +28,7 @@ function receiveMessage<T>(handler: (data: T) => void): () => void {
 export default function App() {
   const [state, setState] = useState<AppState | null>(null)
   const [activeActionId, setActiveActionId] = useState<string | null>(null)
-  const [viewMode, setViewMode] = useState<ViewMode>('tb')
+  const [viewMode, setViewMode] = useState<LayoutDirection>('TB')
   // For questionnaire-style PlanDefinitions: which view is shown. Always starts on the graph.
   const [display, setDisplay] = useState<'graph' | 'questionnaire'>('graph')
   // Minimap visibility, kept in the webview's own state so it survives the tab being hidden or reloaded.
@@ -46,7 +46,7 @@ export default function App() {
   const [graphFocusVersion, setGraphFocusVersion] = useState(0)
   const isProgrammaticScroll = useRef(false)
 
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pendingSaveRef = useRef<{ positions?: NodePositionMap; viewport?: Viewport }>({})
 
   const scheduleSave = useCallback(() => {
@@ -106,12 +106,12 @@ export default function App() {
           logInfo('Received UPDATE_DATA for Questionnaire')
           setState({ resourceType: 'Questionnaire', questionnaire: data.questionnaire })
         } else {
-          logInfo('Received UPDATE_DATA ({0} actions in PlanDefinition)', data.planDef?.action?.length ?? 0)
+          logInfo(`Received UPDATE_DATA (${data.planDef?.action?.length ?? 0} actions in PlanDefinition)`)
           const planDef = data.planDef
           const cqlIndex: CqlIndexMap = data.cqlIndex || {}
           const graph = planToGraph(planDef)
 
-          logInfo('Graph computed: {0} nodes, {1} edges', graph.nodes.length, graph.edges.length)
+          logInfo(`Graph computed: ${graph.nodes.length} nodes, ${graph.edges.length} edges`)
 
           const exprs = new Set<string>()
           for (const lib of Object.values(cqlIndex)) {
@@ -202,15 +202,15 @@ export default function App() {
             </>
           )}
           <button
-            className={`mode-btn${viewMode === 'tb' ? ' active' : ''}`}
-            onClick={() => setViewMode('tb')}
+            className={`mode-btn${viewMode === 'TB' ? ' active' : ''}`}
+            onClick={() => setViewMode('TB')}
             title="Top-to-bottom layout"
           >
             TB
           </button>
           <button
-            className={`mode-btn${viewMode === 'lr' ? ' active' : ''}`}
-            onClick={() => setViewMode('lr')}
+            className={`mode-btn${viewMode === 'LR' ? ' active' : ''}`}
+            onClick={() => setViewMode('LR')}
             title="Left-to-right layout"
           >
             LR

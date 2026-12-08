@@ -105,7 +105,7 @@ export default function FlowCanvas({
   onViewportChangeRef.current = onViewportChange
 
   const laidOut = useMemo(
-    () => layoutGraph(nodes, edges, viewMode === 'lr' ? 'LR' : 'TB'),
+    () => layoutGraph(nodes, edges, viewMode),
     [nodes, edges, viewMode],
   )
 

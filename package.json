@@ -921,7 +921,8 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "npm run compile:webview && tsc -p ./",
+    "compile": "npm run typecheck:webview && npm run compile:webview && tsc -p ./",
+    "typecheck:webview": "tsc --noEmit -p webview-ui",
     "compile:webview": "cd webview-ui && npx vite build",
     "watch": "tsc -watch -p ./",
     "watch:webview": "cd webview-ui && npx vite build --watch",
