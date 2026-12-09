@@ -18,7 +18,7 @@
       "request": "launch",
       "runtimeExecutable": "${execPath}",
       "args": [
-        "${workspaceFolder}/src/__test__/resources/simple-project",
+        "${workspaceFolder}/test-content",
         "--extensionDevelopmentPath=${workspaceFolder}",
         "--disable-extensions",
         "--new-window",
