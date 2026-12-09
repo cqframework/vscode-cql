@@ -109,7 +109,8 @@ export default function App() {
           logInfo(`Received UPDATE_DATA (${data.planDef?.action?.length ?? 0} actions in PlanDefinition)`)
           const planDef = data.planDef
           const cqlIndex: CqlIndexMap = data.cqlIndex || {}
-          const graph = planToGraph(planDef)
+          // Target resolutions come from the extension host (ADR-0002 §2.1).
+          const graph = planToGraph(planDef, data.definitions)
 
           logInfo(`Graph computed: ${graph.nodes.length} nodes, ${graph.edges.length} edges`)
 
@@ -147,6 +148,10 @@ export default function App() {
   const handlePanelItemClick = useCallback((nodeId: string) => {
     setActiveActionId(nodeId)
     setGraphFocusVersion(v => v + 1)
+  }, [])
+
+  const handleOpenDefinition = useCallback((canonical: string) => {
+    getVsCodeApi().postMessage({ type: 'OPEN_DEFINITION', canonical })
   }, [])
 
   const handleSaveResponse = useCallback((questionnaireResponse: any) => {
@@ -248,6 +253,7 @@ export default function App() {
           onPositionsChange={handlePositionsChange}
           onViewportChange={handleViewportChange}
           showMiniMap={showMiniMap}
+          onOpenDefinition={handleOpenDefinition}
         />
       </div>
     </div>

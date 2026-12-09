@@ -1,5 +1,29 @@
 export type Outcome = 'approved' | 'denied' | 'pending'
 
+/**
+ * What an action's `definitionCanonical` points at (ADR-0002 §2.1).
+ * - `outcome`: an ActivityDefinition matching the PAA-Approved/Denied/Pending rule (drawn as an outcome pill)
+ * - `activity`: any other ActivityDefinition
+ * - `subplan`: a PlanDefinition
+ * - `questionnaire`: a Questionnaire
+ * - `unresolved`: not found, and the URL path gives no hint of the resource type
+ */
+export type DefinitionKind = 'outcome' | 'activity' | 'subplan' | 'questionnaire' | 'unresolved'
+
+export interface DefinitionResolution {
+  /** For unresolved canonicals this is the kind guessed from the URL path, or `unresolved` if there's no hint. */
+  kind: DefinitionKind
+  /** True when the canonical wasn't found among the local resources. */
+  unresolved: boolean
+  /** The target's `title` (or `name`), when it was found. */
+  title?: string
+}
+
+/** Resolutions keyed by the canonical exactly as written in the PlanDefinition (version included). */
+export type DefinitionResolutions = Record<string, DefinitionResolution>
+
+export type DefinitionLookup = (canonical: string) => DefinitionResolution | undefined
+
 export interface CqlRef {
   library: string
   expression: string
@@ -7,7 +31,11 @@ export interface CqlRef {
 
 export interface GraphNode {
   id: string
-  type: 'decision' | 'terminal' | 'input'
+  /**
+   * `terminal` is an outcome pill (or the grey UNKNOWN pill for a leaf with no canonical);
+   * `definition` is a leaf that routes to an ActivityDefinition, sub-PlanDefinition or Questionnaire.
+   */
+  type: 'decision' | 'terminal' | 'input' | 'definition'
   position?: { x: number; y: number }
   width?: number
   height?: number
@@ -18,6 +46,11 @@ export interface GraphNode {
     cqlRefs: CqlRef[]
     inputQuestions?: string[]
     definitionCanonical?: string
+    /** Set whenever `definitionCanonical` is set. */
+    definitionKind?: DefinitionKind
+    /** Set (true) only when the host looked the canonical up and didn't find it. */
+    definitionUnresolved?: boolean
+    definitionTitle?: string
     depth: number
     conditionExpression?: string
     collapsed?: boolean
@@ -88,6 +121,42 @@ function stripVersion(canonical: string): string {
   return canonical.split('|')[0]
 }
 
+/** Guesses the target kind from the canonical's URL path, for canonicals that weren't found. */
+export function guessDefinitionKind(canonical: string): Exclude<DefinitionKind, 'outcome'> {
+  const base = stripVersion(canonical)
+  if (/\/PlanDefinition\//.test(base)) return 'subplan'
+  if (/\/ActivityDefinition\//.test(base)) return 'activity'
+  if (/\/Questionnaire\//.test(base)) return 'questionnaire'
+  return 'unresolved'
+}
+
+/**
+ * Classifies a canonical given the resource it resolved to (or undefined when it wasn't found).
+ * The PAA-* name rule wins for unresolved canonicals, so outcome pills look the same whether or
+ * not the outcome ActivityDefinitions are in the IG (some content, e.g. the heart-transplant
+ * fixture, uses `/PlanDefinition/PAA-*` URLs for its outcomes).
+ */
+export function classifyDefinition(
+  canonical: string,
+  target: { resourceType: string; title?: string } | undefined,
+): DefinitionResolution {
+  const isPaa = resolveOutcome(canonical) !== undefined
+  if (!target) {
+    return { kind: isPaa ? 'outcome' : guessDefinitionKind(canonical), unresolved: true }
+  }
+  const title = target.title
+  switch (target.resourceType) {
+    case 'ActivityDefinition':
+      return { kind: isPaa ? 'outcome' : 'activity', unresolved: false, title }
+    case 'PlanDefinition':
+      return { kind: 'subplan', unresolved: false, title }
+    case 'Questionnaire':
+      return { kind: 'questionnaire', unresolved: false, title }
+    default:
+      return { kind: guessDefinitionKind(canonical), unresolved: true }
+  }
+}
+
 export function resolveOutcome(definitionCanonical: string): Outcome | undefined {
   const base = stripVersion(definitionCanonical)
   if (/PAA-Approved$/.test(base)) return 'approved'
@@ -134,6 +203,7 @@ export function estimateNodeDimensions(
   type: GraphNode['type'],
   title: string,
   inputQuestions?: string[],
+  definition?: { kind?: DefinitionKind; title?: string },
 ): { width: number; height: number } {
   const titleLen = title.length
 
@@ -142,7 +212,19 @@ export function estimateNodeDimensions(
       const width = Math.min(Math.max(titleLen * CHAR_W_12 + 24, 220), 300)
       const charsPerLine = (width - 24) / CHAR_W_12
       const lines = Math.max(1, Math.ceil(titleLen / charsPerLine))
-      const height = 16 + lines * LINE_H_12
+      // A decision that also has a definitionCanonical shows one extra badge line.
+      const badge = definition?.kind ? LINE_H_10 + 6 : 0
+      const height = 16 + lines * LINE_H_12 + badge
+      return { width: Math.round(width), height: Math.round(height) }
+    }
+    case 'definition': {
+      const targetLen = definition?.title?.length ?? 0
+      const width = Math.min(Math.max(Math.max(titleLen * CHAR_W_12, targetLen * CHAR_W_11) + 32, 200), 280)
+      const lines = Math.max(1, Math.ceil(titleLen / ((width - 32) / CHAR_W_12)))
+      const targetLines = targetLen > 0 ? Math.ceil(targetLen / ((width - 32) / CHAR_W_11)) : 0
+      // padding + borders (20) + badge row (18) + title + target title + Open button row for sub-plans
+      const button = definition?.kind === 'subplan' ? 26 : 0
+      const height = 20 + 18 + lines * LINE_H_12 + targetLines * LINE_H_11 + button
       return { width: Math.round(width), height: Math.round(height) }
     }
     case 'terminal': {
@@ -231,9 +313,26 @@ function assignId(ctx: IdContext, userId?: string): string {
   return id
 }
 
+function definitionData(
+  canonical: string | undefined,
+  lookup: DefinitionLookup | undefined,
+): Pick<GraphNode['data'], 'definitionCanonical' | 'definitionKind' | 'definitionUnresolved' | 'definitionTitle'> {
+  if (!canonical) return {}
+  // Without a resolution (no index supplied), classify from the canonical alone, without flagging it unresolved.
+  const res = lookup?.(canonical)
+  const kind = res?.kind ?? classifyDefinition(canonical, undefined).kind
+  return {
+    definitionCanonical: canonical,
+    definitionKind: kind,
+    ...(res?.unresolved ? { definitionUnresolved: true } : {}),
+    ...(res?.title ? { definitionTitle: res.title } : {}),
+  }
+}
+
 function planActionsToGraph(
   actions: PlanAction[],
   ctx: IdContext,
+  lookup: DefinitionLookup | undefined,
   parentId?: string,
   depth = 0,
 ): PlanGraph {
@@ -248,10 +347,12 @@ function planActionsToGraph(
     const cqlRefs = extractCqlRefs(action)
     const inputQuestions = extractInputQuestions(action)
     const conditionExpression = action.condition?.[0]?.expression?.expression
+    const definition = definitionData(action.definitionCanonical, lookup)
+    const hasChildren = !!action.action && action.action.length > 0
 
     let node: GraphNode
 
-    if (isTerminal(action)) {
+    if (!hasChildren && definition.definitionKind === 'outcome') {
       node = {
         id,
         type: 'terminal',
@@ -261,7 +362,7 @@ function planActionsToGraph(
           outcome: resolveOutcome(action.definitionCanonical || ''),
           cqlRefs,
           inputQuestions: inputQuestions.length > 0 ? inputQuestions : undefined,
-          definitionCanonical: action.definitionCanonical,
+          ...definition,
           depth,
         },
       }
@@ -278,7 +379,7 @@ function planActionsToGraph(
           label: resolveEdgeLabel(action),
         })
       }
-    } else if (action.action && action.action.length > 0) {
+    } else if (hasChildren) {
       node = {
         id,
         type: 'decision',
@@ -287,11 +388,15 @@ function planActionsToGraph(
           description,
           cqlRefs,
           inputQuestions: inputQuestions.length > 0 ? inputQuestions : undefined,
+          ...definition,
           depth,
           conditionExpression,
         },
       }
-      const dims = estimateNodeDimensions(node.type, title, inputQuestions)
+      const dims = estimateNodeDimensions(node.type, title, inputQuestions, {
+        kind: definition.definitionKind,
+        title: definition.definitionTitle,
+      })
       node.width = dims.width
       node.height = dims.height
       nodes.push(node)
@@ -305,9 +410,40 @@ function planActionsToGraph(
         })
       }
 
-      const childGraph = planActionsToGraph(action.action, ctx, id, depth + 1)
+      const childGraph = planActionsToGraph(action.action!, ctx, lookup, id, depth + 1)
       nodes.push(...childGraph.nodes)
       edges.push(...childGraph.edges)
+    } else if (definition.definitionCanonical) {
+      // Leaf that routes to an ActivityDefinition, sub-PlanDefinition or Questionnaire (ADR-0002).
+      node = {
+        id,
+        type: 'definition',
+        data: {
+          title,
+          description,
+          cqlRefs,
+          inputQuestions: inputQuestions.length > 0 ? inputQuestions : undefined,
+          ...definition,
+          depth,
+          conditionExpression,
+        },
+      }
+      const dims = estimateNodeDimensions(node.type, title, inputQuestions, {
+        kind: definition.definitionKind,
+        title: definition.definitionTitle,
+      })
+      node.width = dims.width
+      node.height = dims.height
+      nodes.push(node)
+
+      if (parentId) {
+        edges.push({
+          id: `e-${parentId}-${id}`,
+          source: parentId,
+          target: id,
+          label: resolveEdgeLabel(action),
+        })
+      }
     } else {
       // Leaf action without canonical (should not occur in well-formed data)
       node = {
@@ -341,13 +477,41 @@ function planActionsToGraph(
   return { nodes, edges }
 }
 
-export function planToGraph(planDef: any): PlanGraph {
+/**
+ * Converts a PlanDefinition to graph nodes and edges. Pure: target resolutions, computed in the
+ * extension host (ADR-0002 §2.1), are passed in as a map keyed by canonical or as a lookup
+ * function. Without them, canonicals are classified from the URL alone (PAA-* names are outcomes).
+ */
+export function planToGraph(
+  planDef: any,
+  definitions?: DefinitionResolutions | DefinitionLookup,
+): PlanGraph {
   if (!planDef || planDef.resourceType !== 'PlanDefinition') {
     return { nodes: [], edges: [] }
   }
 
+  const lookup: DefinitionLookup | undefined =
+    typeof definitions === 'function'
+      ? definitions
+      : definitions
+        ? (c) => (Object.prototype.hasOwnProperty.call(definitions, c) ? definitions[c] : undefined)
+        : undefined
+
   const rootActions = planDef.action || []
   const reserved = new Set<string>()
   collectActionIds(rootActions, reserved)
-  return planActionsToGraph(rootActions, { used: new Set(), reserved, counter: 0 })
+  return planActionsToGraph(rootActions, { used: new Set(), reserved, counter: 0 }, lookup)
+}
+
+/** Every distinct `definitionCanonical` in the PlanDefinition's action tree, as written. */
+export function collectDefinitionCanonicals(planDef: any): string[] {
+  const out = new Set<string>()
+  const walk = (actions: PlanAction[] | undefined) => {
+    for (const a of actions || []) {
+      if (typeof a.definitionCanonical === 'string' && a.definitionCanonical) out.add(a.definitionCanonical)
+      walk(a.action)
+    }
+  }
+  walk(planDef?.action)
+  return [...out]
 }

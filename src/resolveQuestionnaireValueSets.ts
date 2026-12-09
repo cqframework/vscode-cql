@@ -6,21 +6,29 @@ export interface ValueSetResolutionResult {
   warnings: string[]
 }
 
-function findVocabularyDir(startPath: string): string | null {
-  let dir = path.dirname(startPath)
+/**
+ * The IG root that owns `startPath`: the nearest ancestor folder of `startPath` that holds an
+ * `ig.ini`, or null when there is none. `p` and `exists` are injectable so the walk can be tested
+ * with Windows and POSIX paths on any platform.
+ */
+export function findIgRoot(
+  startPath: string,
+  p: path.PlatformPath = path,
+  exists: (f: string) => boolean = fs.existsSync,
+): string | null {
+  let dir = p.dirname(startPath)
   while (true) {
-    if (fs.existsSync(path.join(dir, 'ig.ini'))) {
-      const vocabDir = path.join(dir, 'input', 'vocabulary', 'valueset')
-      if (fs.existsSync(vocabDir)) {
-        return vocabDir
-      }
-      return path.join(dir, 'input', 'vocabulary', 'valueset')
-    }
-    const parent = path.dirname(dir)
+    if (exists(p.join(dir, 'ig.ini'))) return dir
+    const parent = p.dirname(dir)
     if (parent === dir) break
     dir = parent
   }
   return null
+}
+
+function findVocabularyDir(startPath: string): string | null {
+  const igRoot = findIgRoot(startPath)
+  return igRoot ? path.join(igRoot, 'input', 'vocabulary', 'valueset') : null
 }
 
 function collectValueSetUrls(q: any): string[] {

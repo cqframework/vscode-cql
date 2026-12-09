@@ -12,7 +12,12 @@ export interface SaveLayoutMessage {
   viewport?: ViewportData
 }
 
-type WebviewMessage = SaveLayoutMessage | { type: 'ready' | 'WARN' | 'LOG' | 'HIGHLIGHT_LINE' | 'SAVE_RESPONSE'; [key: string]: unknown }
+export interface OpenDefinitionMessage {
+  type: 'OPEN_DEFINITION'
+  canonical: string
+}
+
+type WebviewMessage = SaveLayoutMessage | OpenDefinitionMessage | { type: 'ready' | 'WARN' | 'LOG' | 'HIGHLIGHT_LINE' | 'SAVE_RESPONSE'; [key: string]: unknown }
 
 interface VsCodeApi {
   postMessage(msg: WebviewMessage): void

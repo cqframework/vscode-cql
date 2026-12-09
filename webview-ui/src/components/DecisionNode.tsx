@@ -1,7 +1,13 @@
 import { memo } from 'react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import type { NodeData } from './nodeTypes'
-import { ACTIVE_HALO_STYLE } from './nodeTypes'
+import {
+  ACTIVE_HALO_STYLE,
+  DEFINITION_BADGES,
+  DEFINITION_BADGE_STYLE,
+  UNRESOLVED_MARKER_STYLE,
+  UNRESOLVED_TOOLTIP,
+} from './nodeTypes'
 
 type Props = NodeProps & { data: NodeData }
 
@@ -32,6 +38,19 @@ function DecisionNode({ data }: Props) {
       <div style={{ lineHeight: 1.3, maxWidth: '45ch', overflowWrap: 'break-word' }}>
         {data.title}
       </div>
+      {data.definitionKind && (
+        // A decision can also carry a definitionCanonical (ADR-0002 §2.1); show where it routes.
+        <div
+          style={{ marginTop: 4, fontSize: 10, fontWeight: 400 }}
+          title={[data.definitionCanonical, data.definitionUnresolved ? UNRESOLVED_TOOLTIP : undefined].filter(Boolean).join('\n')}
+        >
+          <span style={DEFINITION_BADGE_STYLE}>{DEFINITION_BADGES[data.definitionKind]}</span>
+          {data.definitionTitle && <span style={{ marginLeft: 4 }}>{data.definitionTitle}</span>}
+          {data.definitionUnresolved && (
+            <span style={UNRESOLVED_MARKER_STYLE} aria-label={UNRESOLVED_TOOLTIP}>!</span>
+          )}
+        </div>
+      )}
       <Handle type="target" position={Position.Top} style={{ background: '#555' }} />
       <Handle type="source" position={Position.Bottom} style={{ background: '#555' }} />
     </div>

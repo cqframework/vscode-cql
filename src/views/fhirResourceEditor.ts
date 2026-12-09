@@ -3,9 +3,15 @@ import { existsSync, readFileSync } from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { buildCqlIndex } from '../shared/planEditor/cqlIndex';
-import type { SavedLayout } from '../shared/planEditor/graphTransform';
+import type { DefinitionResolutions, SavedLayout } from '../shared/planEditor/graphTransform';
 import { isQuestionnairePlanDef, planDefToQuestionnaire } from '../shared/planEditor/planDefToQuestionnaire';
 import { resolveQuestionnaireValueSets } from '../resolveQuestionnaireValueSets';
+import {
+  definitionIndexFor,
+  definitionSearchRoot,
+  lookupDefinition,
+  resolvePlanDefinitionTargets,
+} from '../resolvePlanDefinitionTargets';
 import * as log from '../log-services/logger';
 import { CqlSolution } from '../model/cqlSolution';
 
@@ -45,14 +51,20 @@ export function questionnaireResponsePath(
  * The UPDATE_DATA message for a PlanDefinition. It always carries the graph data. When the
  * PlanDefinition is questionnaire-style (see isQuestionnairePlanDef) it also carries the converted
  * Questionnaire, and the webview offers a Graph / Questionnaire toggle (defaulting to the graph).
+ * `definitions` carries the host-side classification of each action's definitionCanonical (ADR-0002).
  */
-export function planDefinitionUpdateMessage(planDef: any, savedLayout?: SavedLayout) {
+export function planDefinitionUpdateMessage(
+  planDef: any,
+  savedLayout?: SavedLayout,
+  definitions?: DefinitionResolutions,
+) {
   return {
     type: 'UPDATE_DATA' as const,
     resourceType: 'PlanDefinition' as const,
     planDef,
     cqlIndex: buildCqlIndex(planDef),
     savedLayout,
+    definitions,
     questionnaire: isQuestionnairePlanDef(planDef) ? planDefToQuestionnaire(planDef) : undefined,
   };
 }
@@ -88,13 +100,18 @@ export function classifyDocument(text: string, fsPath?: string): DocumentClassif
   return { kind: 'unsupported', message: 'Not a supported FHIR resource' };
 }
 
-/** Like planDefinitionUpdateMessage, but reports a build failure instead of throwing. */
+/**
+ * Like planDefinitionUpdateMessage, but reports a build failure instead of throwing. When
+ * `documentFsPath` is given, definitionCanonicals are resolved against the local resources around it.
+ */
 export function safePlanDefinitionUpdateMessage(
   planDef: any,
   savedLayout?: SavedLayout,
+  documentFsPath?: string,
 ): { ok: true; message: ReturnType<typeof planDefinitionUpdateMessage> } | { ok: false; error: string } {
   try {
-    return { ok: true, message: planDefinitionUpdateMessage(planDef, savedLayout) };
+    const definitions = documentFsPath ? resolvePlanDefinitionTargets(planDef, documentFsPath) : undefined;
+    return { ok: true, message: planDefinitionUpdateMessage(planDef, savedLayout, definitions) };
   } catch (err) {
     log.error('Failed to build PlanDefinition update message', err);
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
@@ -111,6 +128,8 @@ export function isValidMessage(m: unknown): m is { type: string; [key: string]: 
       return typeof msg.path === 'string';
     case 'SAVE_RESPONSE':
       return typeof msg.questionnaireResponse === 'object' && msg.questionnaireResponse !== null;
+    case 'OPEN_DEFINITION':
+      return typeof msg.canonical === 'string' && msg.canonical.length > 0;
     case 'SAVE_LAYOUT':
       return (
         typeof msg.positions === 'object' &&
@@ -183,7 +202,7 @@ export class FhirResourceEditorProvider implements vscode.CustomTextEditorProvid
           questionnaire: state.questionnaire,
         });
       } else if (state.kind === 'planDef') {
-        const built = safePlanDefinitionUpdateMessage(state.planDef, this.savedLayout(document));
+        const built = safePlanDefinitionUpdateMessage(state.planDef, this.savedLayout(document), document.uri.fsPath);
         if (built.ok) {
           webviewPanel.webview.postMessage(built.message);
         } else {
@@ -238,6 +257,9 @@ export class FhirResourceEditorProvider implements vscode.CustomTextEditorProvid
           break;
         case 'SAVE_RESPONSE':
           this.saveQuestionnaireResponse(document, message.questionnaireResponse);
+          break;
+        case 'OPEN_DEFINITION':
+          void this.openDefinition(document, message.canonical);
           break;
       }
     });
@@ -378,6 +400,35 @@ export class FhirResourceEditorProvider implements vscode.CustomTextEditorProvid
       await vscode.window.showTextDocument(responseUri, { preview: true, viewColumn: vscode.ViewColumn.Beside });
     } else if (choice === 'Reveal in Explorer') {
       await vscode.commands.executeCommand('revealInExplorer', responseUri);
+    }
+  }
+
+  /**
+   * Opens the resource a definitionCanonical points at in this viewer, beside the current one
+   * (ADR-0002 §2.3). An already-open target is just focused. Unresolved canonicals get a warning.
+   * Not private so tests can drive it directly; the webview reaches it via `OPEN_DEFINITION`.
+   */
+  async openDefinition(document: vscode.TextDocument, canonical: string): Promise<void> {
+    const entry = lookupDefinition(definitionIndexFor(document.uri.fsPath), canonical);
+    if (!entry) {
+      const { dir } = definitionSearchRoot(document.uri.fsPath);
+      const message = `${canonical} was not found in ${vscode.workspace.asRelativePath(vscode.Uri.file(dir))}`;
+      log.warn(message);
+      vscode.window.showWarningMessage(message);
+      return;
+    }
+    try {
+      await vscode.commands.executeCommand(
+        'vscode.openWith',
+        vscode.Uri.file(entry.fsPath),
+        FHIR_RESOURCE_EDITOR_VIEW_TYPE,
+        vscode.ViewColumn.Beside,
+      );
+    } catch (err) {
+      log.error(`Failed to open ${entry.fsPath}`, err);
+      vscode.window.showErrorMessage(
+        `Failed to open ${entry.fsPath}: ${err instanceof Error ? err.message : String(err)}`,
+      );
     }
   }
 

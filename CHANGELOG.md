@@ -29,6 +29,7 @@ Date: 2026-12-17
   * Questionnaire form preview, with `answerValueSet` value sets resolved from local `input/vocabulary/valueset/` files (no terminology server)
   * **Save Response** writes a QuestionnaireResponse to `input/tests/questionnaire-responses/` in a CQL project, so responses aren't published by the IG Publisher
   * runs entirely in the extension and needs no language server changes; see `docs/adr/0001-plandefinition-questionnaire-viewer.md`
+* show where PlanDefinition actions route in the viewer (#210): each `definitionCanonical` is looked up in the IG's `input/resources/` (or the open file's folder outside an IG) and drawn as an outcome, **ACTIVITY**, **SUB-PLAN** or **QUESTIONNAIRE** node, with a warning marker when it isn't found. Sub-plan nodes have an **Open** button that opens the PlanDefinition beside the current view; see `docs/adr/0002-plandefinition-definition-routing.md`
 
 
 ## v1.0.0

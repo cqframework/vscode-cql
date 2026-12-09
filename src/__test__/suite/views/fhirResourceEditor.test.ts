@@ -484,4 +484,108 @@ suite('isValidMessage', () => {
     expect(isValidMessage({ type: 'SAVE_LAYOUT', positions: {}, viewport: { x: 0 } })).to.equal(true);
     expect(isValidMessage({ type: 'SAVE_LAYOUT', positions: 'x' })).to.equal(false);
   });
+
+  test('checks the canonical of OPEN_DEFINITION', () => {
+    expect(isValidMessage({ type: 'OPEN_DEFINITION', canonical: 'http://x/PlanDefinition/A' })).to.equal(true);
+    expect(isValidMessage({ type: 'OPEN_DEFINITION' })).to.equal(false);
+    expect(isValidMessage({ type: 'OPEN_DEFINITION', canonical: '' })).to.equal(false);
+    expect(isValidMessage({ type: 'OPEN_DEFINITION', canonical: 3 })).to.equal(false);
+  });
+});
+
+suite('FhirResourceEditorProvider.openDefinition', () => {
+  let root: string;
+  let docPath: string;
+  let execStub: sinon.SinonStub;
+  let warningStub: sinon.SinonStub;
+
+  function makeProvider() {
+    const ext = vscode.extensions.getExtension('cqframework.cql')!;
+    const context = { extensionUri: ext.extensionUri, workspaceState: new FakeMemento() } as unknown as vscode.ExtensionContext;
+    return new FhirResourceEditorProvider(context);
+  }
+
+  setup(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'open-def-'));
+    fs.writeFileSync(path.join(root, 'ig.ini'), '[IG]\n');
+    const pdDir = path.join(root, 'input', 'resources', 'plandefinition');
+    fs.mkdirSync(pdDir, { recursive: true });
+    docPath = path.join(pdDir, 'PlanDefinition-Main.json');
+    fs.writeFileSync(docPath, JSON.stringify({ resourceType: 'PlanDefinition', url: 'http://x/PlanDefinition/Main' }));
+    fs.writeFileSync(
+      path.join(pdDir, 'PlanDefinition-Sub.json'),
+      JSON.stringify({ resourceType: 'PlanDefinition', url: 'http://x/PlanDefinition/Sub', version: '1.0.0' }),
+    );
+    execStub = sinon.stub(vscode.commands, 'executeCommand').resolves(undefined);
+    warningStub = sinon.stub(vscode.window, 'showWarningMessage').resolves(undefined);
+  });
+
+  teardown(() => {
+    sinon.restore();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  test('opens the sub-plan in the FHIR resource editor beside the current one', async () => {
+    const doc = fakeDocument(vscode.Uri.file(docPath), '{}');
+    await makeProvider().openDefinition(doc, 'http://x/PlanDefinition/Sub|1.0.0');
+
+    expect(execStub.calledOnce).to.equal(true);
+    const [command, uri, viewType, column] = execStub.firstCall.args;
+    expect(command).to.equal('vscode.openWith');
+    expect((uri as vscode.Uri).fsPath).to.equal(
+      vscode.Uri.file(path.join(root, 'input', 'resources', 'plandefinition', 'PlanDefinition-Sub.json')).fsPath,
+    );
+    expect(viewType).to.equal('cql.fhirResource.editor');
+    expect(column).to.equal(vscode.ViewColumn.Beside);
+    expect(warningStub.called).to.equal(false);
+  });
+
+  test('warns instead of opening when the canonical is unresolved', async () => {
+    const doc = fakeDocument(vscode.Uri.file(docPath), '{}');
+    await makeProvider().openDefinition(doc, 'http://x/PlanDefinition/Missing');
+
+    expect(execStub.called).to.equal(false);
+    expect(warningStub.calledOnce).to.equal(true);
+    expect(warningStub.firstCall.args[0]).to.contain('http://x/PlanDefinition/Missing');
+  });
+
+  test('the webview OPEN_DEFINITION message reaches openDefinition', async () => {
+    const provider = makeProvider();
+    const openStub = sinon.stub(provider, 'openDefinition').resolves();
+    let handler: ((m: unknown) => void) | undefined;
+    const fake = createFakePanel();
+    (fake.panel.webview as any).onDidReceiveMessage = (cb: (m: unknown) => void) => {
+      handler = cb;
+      return { dispose: () => undefined };
+    };
+    const doc = fakeDocument(vscode.Uri.file(docPath), JSON.stringify({ resourceType: 'PlanDefinition' }));
+    await provider.resolveCustomTextEditor(doc, fake.panel, {} as vscode.CancellationToken);
+    try {
+      handler!({ type: 'OPEN_DEFINITION', canonical: 'http://x/PlanDefinition/Sub' });
+      handler!({ type: 'OPEN_DEFINITION' }); // malformed: ignored
+      expect(openStub.calledOnce).to.equal(true);
+      expect(openStub.firstCall.args[1]).to.equal('http://x/PlanDefinition/Sub');
+    } finally {
+      fake.dispose();
+    }
+  });
+
+  test('UPDATE_DATA carries the definition resolutions', () => {
+    const planDef = {
+      resourceType: 'PlanDefinition',
+      action: [
+        { definitionCanonical: 'http://x/PlanDefinition/Sub' },
+        { definitionCanonical: 'http://x/ActivityDefinition/Gone' },
+      ],
+    };
+    const built = safePlanDefinitionUpdateMessage(planDef, undefined, docPath);
+    expect(built.ok).to.equal(true);
+    const msg = (built as { message: ReturnType<typeof planDefinitionUpdateMessage> }).message;
+    expect(msg.definitions).to.deep.equal({
+      'http://x/PlanDefinition/Sub': { kind: 'subplan', unresolved: false, title: undefined },
+      'http://x/ActivityDefinition/Gone': { kind: 'activity', unresolved: true },
+    });
+    // Without a document path nothing is looked up.
+    expect(planDefinitionUpdateMessage(planDef).definitions).to.equal(undefined);
+  });
 });

@@ -21,12 +21,14 @@ import { layoutGraph, type LayoutDirection } from '../hooks/useDagreLayout'
 import DecisionNode from './DecisionNode'
 import TerminalNode from './TerminalNode'
 import InputNode from './InputNode'
+import DefinitionNode from './DefinitionNode'
 import type { GraphNode, GraphEdge, NodePositionMap } from '@shared/graphTransform'
 
 const nodeTypes: NodeTypes = {
   decision: DecisionNode,
   terminal: TerminalNode,
   input: InputNode,
+  definition: DefinitionNode,
 }
 
 interface Props {
@@ -42,6 +44,8 @@ interface Props {
   onViewportChange?: (viewport: Viewport) => void
   /** Show the minimap in the corner of the canvas. Defaults to true. */
   showMiniMap?: boolean
+  /** Called by a sub-plan node's Open button with its definitionCanonical. */
+  onOpenDefinition?: (canonical: string) => void
 }
 
 function FitViewEffect({ version, nodeId, skipInitialFit, savedViewport }: {
@@ -97,6 +101,7 @@ export default function FlowCanvas({
   onPositionsChange,
   onViewportChange,
   showMiniMap = true,
+  onOpenDefinition,
 }: Props) {
   const userPositionsRef = useRef<NodePositionMap>({})
   const onPositionsChangeRef = useRef(onPositionsChange)
@@ -122,11 +127,15 @@ export default function FlowCanvas({
             ...n.data,
             isActive: n.id === activeActionId,
             onClick: () => onNodeClick(n.id),
+            onOpenDefinition:
+              n.data.definitionKind === 'subplan' && n.data.definitionCanonical && onOpenDefinition
+                ? () => onOpenDefinition(n.data.definitionCanonical!)
+                : undefined,
           },
           draggable: true,
         }
       }),
-    [laidOut.nodes, activeActionId, onNodeClick, savedPositions],
+    [laidOut.nodes, activeActionId, onNodeClick, savedPositions, onOpenDefinition],
   )
 
   const reactFlowEdges: Edge[] = useMemo(
@@ -208,6 +217,7 @@ export default function FlowCanvas({
               if (n.data.outcome === 'pending') return '#f7ae6a'
             }
             if (n.type === 'input') return '#ed8eda'
+            if (n.type === 'definition') return '#c8c8c8'
             return '#b1e2f2' // decision
           }}
         />

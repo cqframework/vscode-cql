@@ -43,7 +43,14 @@ things: outcome ActivityDefinitions, other ActivityDefinitions, and sub-PlanDefi
   - `questionnaire`: a Questionnaire
   - `unresolved`: not found in the index
 - **Unresolved canonicals:** the kind is guessed from the URL path (`/PlanDefinition/`,
-  `/ActivityDefinition/`, `/Questionnaire/`), and the node is flagged as unresolved.
+  `/ActivityDefinition/`, `/Questionnaire/`), and the node is flagged as unresolved. The kind is
+  `unresolved` only when the path gives no hint.
+- **The `PAA-*` rule beats the URL path** for unresolved canonicals. Some content puts its outcomes
+  at `/PlanDefinition/PAA-*` URLs (the heart-transplant fixture does this). A path guess would turn
+  those outcome pills into sub-plans. A canonical that resolves to a real PlanDefinition is still a
+  sub-plan, whatever its name.
+- **The IG root** is the nearest ancestor folder with `ig.ini`, the same walk the ValueSet lookup
+  uses (`findIgRoot`). A project with `input/cql` but no `ig.ini` gets the non-IG behaviour.
 - Every node keeps its `definitionCanonical`, including decision nodes and leaves that aren't
   outcomes.
 

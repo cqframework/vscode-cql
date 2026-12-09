@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import CqlDrawer from './CqlDrawer'
 import type { GraphNode } from '@shared/graphTransform'
+import { DEFINITION_BADGES } from './nodeTypes'
 import type { CqlIndexMap } from './CqlDrawer'
 
 interface Props {
@@ -47,8 +48,12 @@ export default function ActionCell({ node, cqlIndex, outcomes, isActive, onClick
             <span
               key={outcome.id}
               className={`outcome-badge ${outcome.data.outcome || ''}`}
+              title={outcome.data.definitionCanonical}
             >
-              {outcome.data.outcome || 'unknown'}
+              {outcome.data.outcome ||
+                (outcome.type === 'definition' && outcome.data.definitionKind
+                  ? DEFINITION_BADGES[outcome.data.definitionKind].toLowerCase()
+                  : 'unknown')}
             </span>
           ))}
         </div>

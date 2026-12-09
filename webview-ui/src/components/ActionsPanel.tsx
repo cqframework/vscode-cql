@@ -25,7 +25,7 @@ export default function ActionsPanel({ nodes, edges, cqlIndex, activeActionId, o
   const childOutcomes = new Map<string, GraphNode[]>()
   for (const edge of edges) {
     const target = nodes.find((n) => n.id === edge.target)
-    if (target && target.type === 'terminal') {
+    if (target && (target.type === 'terminal' || target.type === 'definition')) {
       const existing = childOutcomes.get(edge.source) || []
       existing.push(target)
       childOutcomes.set(edge.source, existing)
