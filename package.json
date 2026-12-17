@@ -906,7 +906,9 @@
     "package:local": "npm run compile && node scripts/download-jar.js && npx @vscode/vsce package --out build --ignoreFile .vscodeignore.local",
     "pretest": "node scripts/clean-dist.js && npm run compile",
     "test": "vscode-test",
-    "changelog": "node scripts/update-changelog.js"
+    "changelog": "node scripts/update-changelog.js",
+    "version:check": "node scripts/update-version.js check",
+    "test:scripts": "node --test scripts/_tests/*.test.js"
   },
   "javaDependencies": {
     "cql-language-server": {
