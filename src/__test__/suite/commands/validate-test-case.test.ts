@@ -272,9 +272,7 @@ suite('validate-test-case command', () => {
           resourceCount: 1,
           errorCount: 1,
           warningCount: 0,
-          issues: [
-            { severity: 'ERROR', code: 'ERR2', message: 'Err B', filePath: fileB, line: 1 },
-          ],
+          issues: [{ severity: 'ERROR', code: 'ERR2', message: 'Err B', filePath: fileB, line: 1 }],
         },
       ],
     });
@@ -380,7 +378,14 @@ suite('validate-test-case command', () => {
           resourceCount: 1,
           errorCount: 1,
           warningCount: 0,
-          issues: [{ severity: 'ERROR', code: 'ERR', message: 'Test error', filePath: path.join(tmpDir, 'P.json') }],
+          issues: [
+            {
+              severity: 'ERROR',
+              code: 'ERR',
+              message: 'Test error',
+              filePath: path.join(tmpDir, 'P.json'),
+            },
+          ],
         },
       ],
     });
@@ -420,38 +425,22 @@ suite('validate-test-case command', () => {
 
   test('cross-platform path table: isUnder and normalizeTestCaseKey', () => {
     expect(
-      isUnder(
-        '/ws/input/tests/measure/Lib/tc1/Patient.json',
-        '/ws/input/tests/measure/Lib/tc1',
-      ),
+      isUnder('/ws/input/tests/measure/Lib/tc1/Patient.json', '/ws/input/tests/measure/Lib/tc1'),
     ).to.be.true;
 
     expect(
-      isUnder(
-        'C:\\ws\\input\\tests\\Lib\\tc1\\Patient.json',
-        'C:\\ws\\input\\tests\\Lib\\tc1',
-      ),
+      isUnder('C:\\ws\\input\\tests\\Lib\\tc1\\Patient.json', 'C:\\ws\\input\\tests\\Lib\\tc1'),
     ).to.be.true;
 
     expect(
-      isUnder(
-        'c:\\ws\\input\\tests\\lib\\tc1\\patient.json',
-        'C:\\ws\\input\\tests\\Lib\\tc1',
-      ),
+      isUnder('c:\\ws\\input\\tests\\lib\\tc1\\patient.json', 'C:\\ws\\input\\tests\\Lib\\tc1'),
     ).to.be.true;
 
-    expect(
-      isUnder(
-        'C:/ws/input/tests/Lib/tc1/Patient.json',
-        'C:\\ws\\input\\tests\\Lib\\tc1',
-      ),
-    ).to.be.true;
+    expect(isUnder('C:/ws/input/tests/Lib/tc1/Patient.json', 'C:\\ws\\input\\tests\\Lib\\tc1')).to
+      .be.true;
 
     expect(
-      isUnder(
-        '/ws/input/tests/measure/Lib/tc12/Patient.json',
-        '/ws/input/tests/measure/Lib/tc1',
-      ),
+      isUnder('/ws/input/tests/measure/Lib/tc12/Patient.json', '/ws/input/tests/measure/Lib/tc1'),
     ).to.be.false;
 
     const k1 = normalizeTestCaseKey('C:\\ws\\input\\tests\\Lib\\tc1\\Patient.json');
@@ -486,9 +475,18 @@ suite('validate-test-case command', () => {
         .returns({ igRoot: projectDir } as any);
 
       // Mock CqlSolution and getCqlPaths
-      const doc1 = { fileName: path.join(caseDir, 'Encounter.json'), uri: Uri.file(path.join(caseDir, 'Encounter.json')) };
-      const doc2 = { fileName: path.join(caseDir, 'Condition.json'), uri: Uri.file(path.join(caseDir, 'Condition.json')) };
-      const doc3 = { fileName: path.join(caseDir, 'Patient.json'), uri: Uri.file(path.join(caseDir, 'Patient.json')) };
+      const doc1 = {
+        fileName: path.join(caseDir, 'Encounter.json'),
+        uri: Uri.file(path.join(caseDir, 'Encounter.json')),
+      };
+      const doc2 = {
+        fileName: path.join(caseDir, 'Condition.json'),
+        uri: Uri.file(path.join(caseDir, 'Condition.json')),
+      };
+      const doc3 = {
+        fileName: path.join(caseDir, 'Patient.json'),
+        uri: Uri.file(path.join(caseDir, 'Patient.json')),
+      };
 
       sendRequestStub.resolves({
         targetPath: caseDir,
@@ -654,7 +652,11 @@ suite('validate-test-case command', () => {
 
     testCaseValidationStore.set(caseFolder, { errorCount: 1, warningCount: 0 });
     testCaseDiagnosticCollection.set(Uri.file(patFile), [
-      new Diagnostic(new Range(new Position(0, 0), new Position(0, 10)), 'err', DiagnosticSeverity.Error),
+      new Diagnostic(
+        new Range(new Position(0, 0), new Position(0, 10)),
+        'err',
+        DiagnosticSeverity.Error,
+      ),
     ]);
 
     expect(testCaseValidationStore.get(caseFolder)).to.not.be.undefined;
@@ -894,7 +896,9 @@ suite('validate-test-case command', () => {
 
       test('a measure folder with 2 suites returns all 4 case folders, sorted', () => {
         const measure = path.join(tmpDir, 'measure');
-        const all = ['SuiteB', 'SuiteA'].flatMap(n => makeSuite(path.join(measure, n), ['c2', 'c1']));
+        const all = ['SuiteB', 'SuiteA'].flatMap(n =>
+          makeSuite(path.join(measure, n), ['c2', 'c1']),
+        );
         expect(all).to.have.lengthOf(4);
         const expected = ['SuiteA', 'SuiteB'].flatMap(n =>
           ['c1', 'c2'].map(c => Uri.file(path.join(measure, n, 'Suite', c)).fsPath),
@@ -940,9 +944,10 @@ suite('validate-test-case command', () => {
         fs.mkdirSync(empty);
         const missing = path.join(tmpDir, 'missing');
         for (const p of [file, empty, missing]) {
-          expect(expandSuiteTarget(Uri.file(p)).map(u => u.fsPath), p).to.deep.equal([
-            Uri.file(p).fsPath,
-          ]);
+          expect(
+            expandSuiteTarget(Uri.file(p)).map(u => u.fsPath),
+            p,
+          ).to.deep.equal([Uri.file(p).fsPath]);
         }
       });
     });
@@ -1087,7 +1092,10 @@ suite('validate-test-case command', () => {
 
     sendRequestStub.resolves(makeResponse(suiteDir, [makeCase(tc1, 0), makeCase(tc2, 0)]));
 
-    await runValidationAndReport(Uri.file(suiteDir), { silent: true, includeOnly: [Uri.file(tc1)] });
+    await runValidationAndReport(Uri.file(suiteDir), {
+      silent: true,
+      includeOnly: [Uri.file(tc1)],
+    });
 
     expect(testCaseDiagnosticCollection.get(Uri.file(tc1File)) ?? []).to.have.lengthOf(0);
     expect(testCaseDiagnosticCollection.get(Uri.file(tc2File))).to.have.lengthOf(1);
@@ -1122,8 +1130,13 @@ suite('validate-test-case command', () => {
       const projectDir = path.join(tmpDir, 'proj');
       const caseDir = path.join(projectDir, 'input', 'tests', 'Lib', 'tc1');
       fs.mkdirSync(caseDir, { recursive: true });
-      fs.writeFileSync(path.join(projectDir, 'input', 'tests', 'config.json'), JSON.stringify({ validation }));
-      sinon.stub(CqlSolution.getCurrent(), 'findProjectForUri').returns({ igRoot: projectDir } as any);
+      fs.writeFileSync(
+        path.join(projectDir, 'input', 'tests', 'config.json'),
+        JSON.stringify({ validation }),
+      );
+      sinon
+        .stub(CqlSolution.getCurrent(), 'findProjectForUri')
+        .returns({ igRoot: projectDir } as any);
       return { projectDir, caseDir };
     }
 
@@ -1167,8 +1180,22 @@ suite('validate-test-case command', () => {
         ...makeResponse(caseDir, [
           {
             ...makeCase(caseDir, 2, [
-              { severity: 'ERROR', code: 'Reference_REF_CantResolve', message: 'core', filePath: file, line: 2, source: 'core' },
-              { severity: 'ERROR', code: 'ERR_NO_PATIENT', message: 'custom', filePath: file, line: 1, source: 'custom' },
+              {
+                severity: 'ERROR',
+                code: 'Reference_REF_CantResolve',
+                message: 'core',
+                filePath: file,
+                line: 2,
+                source: 'core',
+              },
+              {
+                severity: 'ERROR',
+                code: 'ERR_NO_PATIENT',
+                message: 'custom',
+                filePath: file,
+                line: 1,
+                source: 'custom',
+              },
             ]),
             suppressedCount: 4,
             profileStatus: 'RAN',
@@ -1180,13 +1207,21 @@ suite('validate-test-case command', () => {
       await runValidationAndReport(Uri.file(caseDir));
       const diags = testCaseDiagnosticCollection.get(Uri.file(file)) ?? [];
       const bySource = Object.fromEntries(diags.map(d => [String(d.code), d.source]));
-      expect(bySource).to.deep.equal({ Reference_REF_CantResolve: 'FHIR Validator', ERR_NO_PATIENT: 'CQL Test Case Validator' });
-      expect(showWarningStub.lastCall.args[0]).to.contain('4 FHIR Validator message(s) were suppressed');
+      expect(bySource).to.deep.equal({
+        Reference_REF_CantResolve: 'FHIR Validator',
+        ERR_NO_PATIENT: 'CQL Test Case Validator',
+      });
+      expect(showWarningStub.lastCall.args[0]).to.contain(
+        '4 FHIR Validator message(s) were suppressed',
+      );
     });
 
     test('WARMING shows the information notice; FAILED shows a warning with the message', async () => {
       const { caseDir } = projectWithConfig({ profile: 'quick' });
-      sendRequestStub.resolves({ ...makeResponse(caseDir, [makeCase(caseDir, 0)]), profileStatus: 'WARMING' });
+      sendRequestStub.resolves({
+        ...makeResponse(caseDir, [makeCase(caseDir, 0)]),
+        profileStatus: 'WARMING',
+      });
       await runValidationAndReport(Uri.file(caseDir));
       expect(showInfoStub.calledWith(WARMING_NOTICE)).to.be.true;
 
@@ -1201,32 +1236,52 @@ suite('validate-test-case command', () => {
 
     test('silent runs show no profile notice', async () => {
       const { caseDir } = projectWithConfig({ profile: 'quick' });
-      sendRequestStub.resolves({ ...makeResponse(caseDir, [makeCase(caseDir, 0)]), profileStatus: 'WARMING' });
+      sendRequestStub.resolves({
+        ...makeResponse(caseDir, [makeCase(caseDir, 0)]),
+        profileStatus: 'WARMING',
+      });
       await runValidationAndReport(Uri.file(caseDir), { silent: true, trigger: 'save' });
       expect(showInfoStub.called).to.be.false;
     });
 
     test('block-mode pre-execution while WARMING decides from custom results and shows the notice', async () => {
       const { caseDir } = projectWithConfig({ profile: 'full' });
-      sendRequestStub.resolves({ ...makeResponse(caseDir, [makeCase(caseDir, 0)]), profileStatus: 'WARMING' });
-      const ok = await preExecutionCheck([{ name: 'tc1', path: Uri.file(caseDir) }], 'block', false);
+      sendRequestStub.resolves({
+        ...makeResponse(caseDir, [makeCase(caseDir, 0)]),
+        profileStatus: 'WARMING',
+      });
+      const ok = await preExecutionCheck(
+        [{ name: 'tc1', path: Uri.file(caseDir) }],
+        'block',
+        false,
+      );
       expect(ok).to.be.true;
       expect(showInfoStub.calledWith(WARMING_NOTICE)).to.be.true;
       expect(sendRequestStub.lastCall.args[1][0].options.profile).to.equal('QUICK');
 
       showInfoStub.resetHistory();
       sendRequestStub.resolves({
-        ...makeResponse(caseDir, [makeCase(caseDir, 1, [{ severity: 'ERROR', code: 'ERR_NO_PATIENT', message: 'x' }])]),
+        ...makeResponse(caseDir, [
+          makeCase(caseDir, 1, [{ severity: 'ERROR', code: 'ERR_NO_PATIENT', message: 'x' }]),
+        ]),
         profileStatus: 'WARMING',
       });
-      const blocked = await preExecutionCheck([{ name: 'tc1', path: Uri.file(caseDir) }], 'block', false);
+      const blocked = await preExecutionCheck(
+        [{ name: 'tc1', path: Uri.file(caseDir) }],
+        'block',
+        false,
+      );
       expect(blocked).to.be.false;
       expect(showInfoStub.calledWith(WARMING_NOTICE)).to.be.true;
 
       // batch mode logs instead of showing the notice
       showInfoStub.resetHistory();
-      sendRequestStub.resolves({ ...makeResponse(caseDir, [makeCase(caseDir, 0)]), profileStatus: 'WARMING' });
-      expect(await preExecutionCheck([{ name: 'tc1', path: Uri.file(caseDir) }], 'block', true)).to.be.true;
+      sendRequestStub.resolves({
+        ...makeResponse(caseDir, [makeCase(caseDir, 0)]),
+        profileStatus: 'WARMING',
+      });
+      expect(await preExecutionCheck([{ name: 'tc1', path: Uri.file(caseDir) }], 'block', true)).to
+        .be.true;
       expect(showInfoStub.called).to.be.false;
     });
 

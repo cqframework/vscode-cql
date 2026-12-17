@@ -10,10 +10,7 @@ import {
   CqlTestCaseResource,
 } from '../model/cqlProject';
 import { DeviationKind } from '../model/igLayoutDetector';
-import {
-  normalizeTestCaseKey,
-  testCaseValidationStore,
-} from './testCaseValidationStore';
+import { normalizeTestCaseKey, testCaseValidationStore } from './testCaseValidationStore';
 
 interface CmsNameParts {
   isCms: boolean;
@@ -58,9 +55,7 @@ function compareCmsNames(a: string, b: string, descending: boolean): number {
       : pa.measureNumber - pb.measureNumber;
     if (numDiff !== 0) return numDiff;
     // Tie: sort alphabetically by suffix
-    return descending
-      ? pb.suffix.localeCompare(pa.suffix)
-      : pa.suffix.localeCompare(pb.suffix);
+    return descending ? pb.suffix.localeCompare(pa.suffix) : pa.suffix.localeCompare(pb.suffix);
   }
 
   // Both non-CMS (group 0 or 2): standard localeCompare
@@ -95,7 +90,10 @@ export class CqlTestCaseTreeItem extends vscode.TreeItem {
   private readonly _children: vscode.TreeItem[] = [];
   private _resultUri: vscode.Uri | undefined;
 
-  constructor(public readonly cqlTestCase: CqlTestCase, resultUri?: vscode.Uri) {
+  constructor(
+    public readonly cqlTestCase: CqlTestCase,
+    resultUri?: vscode.Uri,
+  ) {
     super(cqlTestCase.name, vscode.TreeItemCollapsibleState.Collapsed);
     this.contextValue = 'cql-testcase';
     this.iconPath = new vscode.ThemeIcon('person');
@@ -122,10 +120,7 @@ export class CqlTestCaseTreeItem extends vscode.TreeItem {
     let validationText: string;
 
     if (state.errorCount > 0) {
-      this.iconPath = new vscode.ThemeIcon(
-        'error',
-        new vscode.ThemeColor('list.errorForeground'),
-      );
+      this.iconPath = new vscode.ThemeIcon('error', new vscode.ThemeColor('list.errorForeground'));
       validationText = `Validation: ${state.errorCount} error(s), ${state.warningCount} warning(s) (${timeStr})`;
     } else if (state.warningCount > 0) {
       this.iconPath = new vscode.ThemeIcon(
@@ -134,10 +129,7 @@ export class CqlTestCaseTreeItem extends vscode.TreeItem {
       );
       validationText = `Validation: 0 errors, ${state.warningCount} warning(s) (${timeStr})`;
     } else {
-      this.iconPath = new vscode.ThemeIcon(
-        'pass',
-        new vscode.ThemeColor('testing.iconPassed'),
-      );
+      this.iconPath = new vscode.ThemeIcon('pass', new vscode.ThemeColor('testing.iconPassed'));
       validationText = `Validation: 0 errors, 0 warnings (${timeStr})`;
     }
 
@@ -214,7 +206,9 @@ export class CqlTestCaseRootTreeItem extends vscode.TreeItem {
 
   public resetChildren(): void {
     this._children.length = 0;
-    const testCases = this.cqlLibrary.TestCases.sort((a, b) => compareCmsNames(a.name, b.name, false));
+    const testCases = this.cqlLibrary.TestCases.sort((a, b) =>
+      compareCmsNames(a.name, b.name, false),
+    );
     testCases.forEach(tc => this.addTestCase(tc));
   }
 
@@ -345,7 +339,9 @@ export class CqlLibraryRootTreeItem extends vscode.TreeItem {
     }
     this._cqlTestCaseRootTreeItem = undefined;
 
-    const testCases = this.cqlLibrary.TestCases.sort((a, b) => compareCmsNames(a.name, b.name, false));
+    const testCases = this.cqlLibrary.TestCases.sort((a, b) =>
+      compareCmsNames(a.name, b.name, false),
+    );
     testCases.forEach(tc => this.addTestCase(tc));
 
     if (this.cqlLibrary.resultUris.length > 0) {
@@ -362,7 +358,10 @@ export class CqlLibraryRootTreeItem extends vscode.TreeItem {
 export class CqlProjectRootTreeItem extends vscode.TreeItem {
   private readonly _children: vscode.TreeItem[] = [];
 
-  constructor(public readonly cqlProject: CqlProject, showDeviationWarnings: boolean = false) {
+  constructor(
+    public readonly cqlProject: CqlProject,
+    showDeviationWarnings: boolean = false,
+  ) {
     super(cqlProject.name, vscode.TreeItemCollapsibleState.Expanded);
     this.contextValue = 'cql-project-root';
     const hasDeviations =
@@ -709,9 +708,7 @@ export class CqlProjectTreeDataProvider implements vscode.TreeDataProvider<vscod
     project.on(CqlProject.Events.LIBRARY_TESTCASES_LOADED, (cqlLibrary: CqlLibrary) => {
       const item = this.findLibraryRootItem(cqlLibrary);
       if (item) {
-        item.rebuildTestCases(
-          this.testCaseFilters.get(cqlLibrary.uri.fsPath) ?? '',
-        );
+        item.rebuildTestCases(this.testCaseFilters.get(cqlLibrary.uri.fsPath) ?? '');
         this._onDidChangeTreeData.fire(item);
       } else {
         this._onDidChangeTreeData.fire();
@@ -751,8 +748,7 @@ export class CqlProjectTreeDataProvider implements vscode.TreeDataProvider<vscod
       this.rootItems = this.rootItems.filter(item => {
         if (item instanceof CqlLibraryRootTreeItem) {
           return (
-            item.cqlLibrary.testCaseLoadState !== 'loaded' ||
-            item.cqlLibrary.TestCases.length > 0
+            item.cqlLibrary.testCaseLoadState !== 'loaded' || item.cqlLibrary.TestCases.length > 0
           );
         }
         if (item instanceof CqlProjectRootTreeItem) {
@@ -812,9 +808,9 @@ export class CqlProjectTreeDataProvider implements vscode.TreeDataProvider<vscod
     const project = this.cqlProjects.find(p => p.Libraries.includes(library));
     if (project) {
       logger.info(`[perf] ${library.name}: on-demand load triggered`);
-      project.loadTestCasesForLibrary(library).catch(e =>
-        logger.error('Failed to load test cases on demand', e)
-      );
+      project
+        .loadTestCasesForLibrary(library)
+        .catch(e => logger.error('Failed to load test cases on demand', e));
     }
   }
 
@@ -943,7 +939,6 @@ export class CqlProjectTreeDataProvider implements vscode.TreeDataProvider<vscod
     }
     return undefined;
   }
-
 }
 
 /**
@@ -965,8 +960,7 @@ export function buildTree(
 
   const buildLibraryItems = (project: CqlProject): CqlLibraryRootTreeItem[] =>
     project.Libraries.filter(
-      lib =>
-        !hideEmpty || lib.testCaseLoadState !== 'loaded' || lib.TestCases.length > 0,
+      lib => !hideEmpty || lib.testCaseLoadState !== 'loaded' || lib.TestCases.length > 0,
     )
       .filter(lib => filter === '' || lib.name.toLowerCase().includes(filter))
       .sort((a, b) => compareCmsNames(a.name, b.name, sortDescending))

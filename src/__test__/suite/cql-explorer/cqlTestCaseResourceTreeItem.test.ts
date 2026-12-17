@@ -6,10 +6,7 @@ suite('CqlTestCaseResourceTreeItem', () => {
   const wsRoot = () => workspace.workspaceFolders![0].uri;
 
   function makeItem(dir: string, fileName: string): CqlTestCaseResourceTreeItem {
-    const uri = Uri.joinPath(
-      wsRoot(),
-      `input/tests/Measure/SimpleMeasure/${dir}/${fileName}`,
-    );
+    const uri = Uri.joinPath(wsRoot(), `input/tests/Measure/SimpleMeasure/${dir}/${fileName}`);
     return new CqlTestCaseResourceTreeItem({ name: fileName, uri });
   }
 

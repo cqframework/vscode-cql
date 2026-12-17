@@ -40,8 +40,7 @@ import {
   ValidationTrigger,
 } from './profile-validation';
 
-export const testCaseDiagnosticCollection =
-  languages.createDiagnosticCollection('cql-test-cases');
+export const testCaseDiagnosticCollection = languages.createDiagnosticCollection('cql-test-cases');
 
 export interface RunValidationOptions extends ValidateTestCaseOptions {
   silent?: boolean;
@@ -60,43 +59,38 @@ export interface RunValidationOptions extends ValidateTestCaseOptions {
 export function register(context: ExtensionContext): void {
   context.subscriptions.push(
     testCaseDiagnosticCollection,
-    commands.registerCommand(
-      Commands.VALIDATE_TEST_CASE_COMMAND,
-      async (uri?: Uri) => {
-        let targetUri = uri;
-        if (!targetUri) {
-          const activeEditor = window.activeTextEditor;
-          if (activeEditor) {
-            const activeDocUri = activeEditor.document.uri;
-            if (activeDocUri.fsPath.endsWith('.cql')) {
-              const project = CqlSolution.getCurrent().findProjectForUri(activeDocUri);
-              const lib = project?.Libraries.find(
-                l => l.uri.fsPath === activeDocUri.fsPath,
-              );
-              if (lib && lib.TestCases.length > 0) {
-                const uniqueFolders = Array.from(
-                  new Set(lib.TestCases.map(tc => path.dirname(tc.uri.fsPath))),
-                ).map(p => Uri.file(p));
-                await runValidationAndReport(uniqueFolders);
-                return;
-              } else if (lib) {
-                window.showInformationMessage('No test cases found for this CQL library.');
-                return;
-              }
-            } else if (activeDocUri.fsPath.endsWith('.json')) {
-              targetUri = activeDocUri;
+    commands.registerCommand(Commands.VALIDATE_TEST_CASE_COMMAND, async (uri?: Uri) => {
+      let targetUri = uri;
+      if (!targetUri) {
+        const activeEditor = window.activeTextEditor;
+        if (activeEditor) {
+          const activeDocUri = activeEditor.document.uri;
+          if (activeDocUri.fsPath.endsWith('.cql')) {
+            const project = CqlSolution.getCurrent().findProjectForUri(activeDocUri);
+            const lib = project?.Libraries.find(l => l.uri.fsPath === activeDocUri.fsPath);
+            if (lib && lib.TestCases.length > 0) {
+              const uniqueFolders = Array.from(
+                new Set(lib.TestCases.map(tc => path.dirname(tc.uri.fsPath))),
+              ).map(p => Uri.file(p));
+              await runValidationAndReport(uniqueFolders);
+              return;
+            } else if (lib) {
+              window.showInformationMessage('No test cases found for this CQL library.');
+              return;
             }
+          } else if (activeDocUri.fsPath.endsWith('.json')) {
+            targetUri = activeDocUri;
           }
         }
-        if (!targetUri) {
-          window.showWarningMessage(
-            'Please select a test case folder or open a test case resource file to validate.',
-          );
-          return;
-        }
-        await runValidationAndReport(targetUri);
-      },
-    ),
+      }
+      if (!targetUri) {
+        window.showWarningMessage(
+          'Please select a test case folder or open a test case resource file to validate.',
+        );
+        return;
+      }
+      await runValidationAndReport(targetUri);
+    }),
     workspace.onDidDeleteFiles(event => {
       for (const deletedUri of event.files) {
         const deletedPath = deletedUri.fsPath;
@@ -147,10 +141,7 @@ export function registerValidateOnSave(context: ExtensionContext): void {
       if (baseName === 'config.json' || baseName === 'config.jsonc') return;
 
       const parentDir = path.dirname(fileUri.fsPath);
-      if (
-        parentDir.replace(/\\/g, '/') ===
-        cqlPaths.testDirectoryPath.fsPath.replace(/\\/g, '/')
-      ) {
+      if (parentDir.replace(/\\/g, '/') === cqlPaths.testDirectoryPath.fsPath.replace(/\\/g, '/')) {
         return;
       }
 
@@ -285,9 +276,7 @@ function collectCaseFolders(dir: string, entries: fs.Dirent[], depth: number): s
 
   const result: string[] = [];
   const subdirs = entries
-    .filter(
-      e => e.isDirectory() && !e.name.startsWith('.') && !RESERVED_SUITE_SUBDIRS.has(e.name),
-    )
+    .filter(e => e.isDirectory() && !e.name.startsWith('.') && !RESERVED_SUITE_SUBDIRS.has(e.name))
     .map(e => e.name)
     .sort();
   for (const name of subdirs) {
