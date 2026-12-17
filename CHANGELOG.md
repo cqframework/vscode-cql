@@ -15,6 +15,8 @@ Date: 2026-12-17
 * add test case validation (#202), requires CQL Language Server 5.1.0 or newer:
   * new `CQL: Validate Test Case Resources` command (Command Palette and VS Code Explorer context menu on `input/tests`) that reports findings in the Problems panel at the offending file and line
   * CQL Explorer integration: **Validate Test Case Resources** and **Validate All Test Cases** actions, with test case icons (error, warning, pass) and tooltips showing the counts
+  * error and warning icons on each resource file under a test case in the CQL Explorer, with a tooltip listing its findings; errors take precedence over warnings
+  * validation warnings appear as warnings (not errors) in the Problems panel
   * validate on save via `validation.onSave`
   * check test cases before Execute CQL / Debug via `validation.beforeExecute` (`off`, `warn`, `block`)
   * optional FHIR profile validation with the HL7 FHIR Validator (`validation.profile`: `quick` or `full`, plus `packages`, `suppress`, `downgrade`), with background prewarm of the validator and a WARMING notice while it builds
