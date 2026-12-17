@@ -18,6 +18,7 @@ import { Commands } from '../../../commands/commands';
 import {
   expandSuiteTarget,
   isExcludedFromSaveValidation,
+  mapSeverity,
   mergeResponses,
   preExecutionCheck,
   registerValidateOnSave,
@@ -40,6 +41,23 @@ import { WARMING_NOTICE } from '../../../commands/profile-validation';
 import { isUnder } from '../../../helpers/fileHelper';
 
 suite('validate-test-case command', () => {
+  suite('mapSeverity', () => {
+    test('numeric ordinals', () => {
+      expect(mapSeverity(0)).to.equal(DiagnosticSeverity.Error);
+      expect(mapSeverity(1)).to.equal(DiagnosticSeverity.Warning);
+      expect(mapSeverity(2)).to.equal(DiagnosticSeverity.Information);
+    });
+    test('string names', () => {
+      expect(mapSeverity('ERROR')).to.equal(DiagnosticSeverity.Error);
+      expect(mapSeverity('WARNING')).to.equal(DiagnosticSeverity.Warning);
+      expect(mapSeverity('INFORMATION')).to.equal(DiagnosticSeverity.Information);
+    });
+    test('unknown defaults to Error', () => {
+      expect(mapSeverity(7 as never)).to.equal(DiagnosticSeverity.Error);
+      expect(mapSeverity('weird' as never)).to.equal(DiagnosticSeverity.Error);
+    });
+  });
+
   let sendRequestStub: sinon.SinonStub;
   let showInfoStub: sinon.SinonStub;
   let showWarningStub: sinon.SinonStub;

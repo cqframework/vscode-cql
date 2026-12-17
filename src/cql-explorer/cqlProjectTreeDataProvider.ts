@@ -10,7 +10,11 @@ import {
   CqlTestCaseResource,
 } from '../model/cqlProject';
 import { DeviationKind } from '../model/igLayoutDetector';
-import { normalizeTestCaseKey, testCaseValidationStore } from './testCaseValidationStore';
+import {
+  normalizeTestCaseKey,
+  testCaseValidationStore,
+  fileIconKind,
+} from './testCaseValidationStore';
 
 interface CmsNameParts {
   isCms: boolean;
@@ -66,6 +70,7 @@ export class CqlTestCaseResourceTreeItem extends vscode.TreeItem {
   constructor(public readonly resource: CqlTestCaseResource) {
     super(resource.name, vscode.TreeItemCollapsibleState.None);
     this.contextValue = 'cql-testcase-resource';
+    this.resourceUri = resource.uri;
     this.iconPath = vscode.ThemeIcon.File;
     this.command = {
       title: 'Open',
@@ -73,6 +78,39 @@ export class CqlTestCaseResourceTreeItem extends vscode.TreeItem {
       tooltip: 'open cql library file',
       arguments: [resource.uri],
     };
+    this.applyValidation();
+  }
+
+  /** Shows error/warning icon and a findings tooltip from the latest validation, if any. */
+  public applyValidation(): void {
+    const findings = testCaseValidationStore.getFileFindings(this.resource.uri);
+    switch (fileIconKind(findings)) {
+      case 'error':
+        this.iconPath = new vscode.ThemeIcon(
+          'error',
+          new vscode.ThemeColor('list.errorForeground'),
+        );
+        break;
+      case 'warning':
+        this.iconPath = new vscode.ThemeIcon(
+          'warning',
+          new vscode.ThemeColor('list.warningForeground'),
+        );
+        break;
+      default:
+        this.iconPath = vscode.ThemeIcon.File;
+    }
+    if (findings && (findings.errorCount > 0 || findings.warningCount > 0)) {
+      const shown = findings.messages.slice(0, 10);
+      const more = findings.messages.length - shown.length;
+      this.tooltip = [
+        `${findings.errorCount} error(s), ${findings.warningCount} warning(s)`,
+        ...shown,
+        ...(more > 0 ? [`...and ${more} more`] : []),
+      ].join('\n');
+    } else {
+      this.tooltip = undefined;
+    }
   }
 }
 
@@ -109,6 +147,9 @@ export class CqlTestCaseTreeItem extends vscode.TreeItem {
   }
 
   public applyValidation(): void {
+    for (const child of this._children) {
+      if (child instanceof CqlTestCaseResourceTreeItem) child.applyValidation();
+    }
     const state = testCaseValidationStore.get(this.cqlTestCase.uri);
     if (!state) {
       this.iconPath = new vscode.ThemeIcon('person');

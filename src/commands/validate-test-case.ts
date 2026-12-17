@@ -15,6 +15,7 @@ import {
 } from 'vscode';
 import { Commands } from './commands';
 import {
+  severityKind,
   TestCaseValidationResult,
   validateTestCase,
   ValidateTestCaseOptions,
@@ -24,6 +25,7 @@ import {
 import {
   normalizeTestCaseKey,
   testCaseValidationStore,
+  FileFindingsInput,
 } from '../cql-explorer/testCaseValidationStore';
 import { CqlSolution } from '../model/cqlSolution';
 import { TestCase } from '../model/testCase';
@@ -498,19 +500,34 @@ export async function runValidationAndReport(
       const fileDiagnostics = new Map<string, Diagnostic[]>();
       const validatedAt = new Date();
 
-      testCaseValidationStore.setMany(
-        merged.testCases.map(tc => ({
-          uriOrPath: tc.testCasePath,
-          errorCount: tc.errorCount,
-          warningCount: tc.warningCount,
-          validatedAt,
-        })),
-      );
+      const storeEntries: Array<{
+        uriOrPath: string;
+        errorCount: number;
+        warningCount: number;
+        validatedAt: Date;
+        files: FileFindingsInput[];
+      }> = [];
 
       for (const tc of merged.testCases) {
+        const perFile = new Map<string, FileFindingsInput>();
         for (const issue of tc.issues) {
           const resolved = resolveIssueTarget(issue, tc);
           if (!resolved) continue;
+
+          const kind = severityKind(issue.severity);
+          if (kind !== 'information') {
+            const fileKey = normalizeTestCaseKey(resolved.fileUri);
+            const f = perFile.get(fileKey) ?? {
+              uriOrPath: resolved.fileUri,
+              errorCount: 0,
+              warningCount: 0,
+              messages: [],
+            };
+            if (kind === 'error') f.errorCount++;
+            else f.warningCount++;
+            f.messages.push(`${kind === 'error' ? 'Error' : 'Warning'}: ${issue.message}`);
+            perFile.set(fileKey, f);
+          }
 
           const uriKey = resolved.fileUri.toString();
           const existing = fileDiagnostics.get(uriKey) ?? [];
@@ -527,7 +544,16 @@ export async function runValidationAndReport(
           existing.push(diag);
           fileDiagnostics.set(uriKey, existing);
         }
+        storeEntries.push({
+          uriOrPath: tc.testCasePath,
+          errorCount: tc.errorCount,
+          warningCount: tc.warningCount,
+          validatedAt,
+          files: [...perFile.values()],
+        });
       }
+
+      testCaseValidationStore.setMany(storeEntries);
 
       for (const [uriStr, diags] of fileDiagnostics) {
         testCaseDiagnosticCollection.set(Uri.parse(uriStr), diags);
@@ -702,13 +728,11 @@ export async function preExecutionCheck(
   return true;
 }
 
-function mapSeverity(sev: ValidationIssue['severity']): DiagnosticSeverity {
-  switch (sev) {
-    case 'ERROR':
-      return DiagnosticSeverity.Error;
-    case 'WARNING':
+export function mapSeverity(sev: ValidationIssue['severity']): DiagnosticSeverity {
+  switch (severityKind(sev)) {
+    case 'warning':
       return DiagnosticSeverity.Warning;
-    case 'INFORMATION':
+    case 'information':
       return DiagnosticSeverity.Information;
     default:
       return DiagnosticSeverity.Error;

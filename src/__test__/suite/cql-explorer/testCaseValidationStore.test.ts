@@ -1,6 +1,7 @@
 import { expect } from 'chai';
 import { Uri } from 'vscode';
 import {
+  fileIconKind,
   normalizeTestCaseKey,
   testCaseValidationStore,
   TestCaseValidationStore,
@@ -127,5 +128,69 @@ suite('TestCaseValidationStore', () => {
     testCaseValidationStore.setMany([]);
     sub.dispose();
     expect(fired).to.be.false;
+  });
+
+  suite('per-file findings', () => {
+    // Expected lookups (all resolve to the same entry per platform format):
+    //   macOS/Linux  /a/b.json
+    //   Windows      C:\\a\\b.json
+    //   Windows      C:/a/b.json
+    const paths = ['/a/b.json', 'C:\\a\\b.json', 'C:/a/b.json'];
+    for (const p of paths) {
+      test(`stores and looks up ${p}`, () => {
+        testCaseValidationStore.setMany([
+          {
+            uriOrPath: '/a',
+            errorCount: 1,
+            warningCount: 0,
+            files: [{ uriOrPath: p, errorCount: 1, warningCount: 0, messages: ['m'] }],
+          },
+        ]);
+        expect(testCaseValidationStore.getFileFindings(p)?.errorCount).to.equal(1);
+      });
+    }
+
+    test('windows backslash and forward slash resolve to the same entry', () => {
+      testCaseValidationStore.setMany([
+        {
+          uriOrPath: 'C:\\a',
+          errorCount: 0,
+          warningCount: 1,
+          files: [{ uriOrPath: 'C:\\a\\b.json', errorCount: 0, warningCount: 1, messages: ['w'] }],
+        },
+      ]);
+      expect(testCaseValidationStore.getFileFindings('c:/a/b.json')?.warningCount).to.equal(1);
+    });
+
+    test('re-validation replaces, delete/clearUnder/clear remove', () => {
+      const entry = (files: string[]) => ({
+        uriOrPath: '/tc',
+        errorCount: 0,
+        warningCount: 0,
+        files: files.map(f => ({ uriOrPath: f, errorCount: 1, warningCount: 0, messages: [] })),
+      });
+      testCaseValidationStore.setMany([entry(['/tc/a.json'])]);
+      testCaseValidationStore.setMany([entry(['/tc/b.json'])]);
+      expect(testCaseValidationStore.getFileFindings('/tc/a.json')).to.be.undefined;
+      expect(testCaseValidationStore.getFileFindings('/tc/b.json')).to.not.be.undefined;
+      testCaseValidationStore.delete('/tc');
+      expect(testCaseValidationStore.getFileFindings('/tc/b.json')).to.be.undefined;
+      testCaseValidationStore.setMany([entry(['/tc/a.json'])]);
+      testCaseValidationStore.clearUnder('/tc');
+      expect(testCaseValidationStore.getFileFindings('/tc/a.json')).to.be.undefined;
+      testCaseValidationStore.setMany([entry(['/tc/a.json'])]);
+      testCaseValidationStore.clear();
+      expect(testCaseValidationStore.getFileFindings('/tc/a.json')).to.be.undefined;
+    });
+  });
+
+  suite('fileIconKind', () => {
+    test('rule table', () => {
+      expect(fileIconKind({ errorCount: 1, warningCount: 0 })).to.equal('error');
+      expect(fileIconKind({ errorCount: 0, warningCount: 2 })).to.equal('warning');
+      expect(fileIconKind({ errorCount: 1, warningCount: 2 })).to.equal('error');
+      expect(fileIconKind({ errorCount: 0, warningCount: 0 })).to.equal('file');
+      expect(fileIconKind(undefined)).to.equal('file');
+    });
   });
 });

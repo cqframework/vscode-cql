@@ -2,8 +2,30 @@ import { Uri } from 'vscode';
 import { Commands } from '../commands/commands';
 import { sendRequest } from '../cql-language-server/cqlLanguageClient';
 
+/**
+ * The language server serializes its severity enum (ERROR, WARNING, INFORMATION) as the ordinal
+ * number (0, 1, 2); older/other servers may send the names. Accept both.
+ */
+export type ValidationSeverity = 0 | 1 | 2 | 'ERROR' | 'WARNING' | 'INFORMATION';
+
+export type ValidationSeverityKind = 'error' | 'warning' | 'information';
+
+/** Normalizes either wire form; unknown values are treated as errors. */
+export function severityKind(sev: ValidationSeverity | unknown): ValidationSeverityKind {
+  switch (sev) {
+    case 1:
+    case 'WARNING':
+      return 'warning';
+    case 2:
+    case 'INFORMATION':
+      return 'information';
+    default:
+      return 'error';
+  }
+}
+
 export interface ValidationIssue {
-  severity: 'ERROR' | 'WARNING' | 'INFORMATION';
+  severity: ValidationSeverity;
   code: string;
   message: string;
   resourceType?: string;
