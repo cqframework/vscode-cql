@@ -25,7 +25,7 @@ The extension can check the FHIR resources of your test cases (`input/tests/...`
 otherwise only surface as confusing measure results: dangling references, duplicate ids, resources that point at the
 wrong patient, missing required fields, and MADiE structure problems. Findings appear in the Problems panel, at the
 file and line of the offending resource. This feature requires **cql-language-server 5.1.0 or newer**, which the
-extension downloads for you. Tracking issue: [#202](https://github.com/cqframework/vscode-cql/issues/202).
+extension downloads for you (the extension currently bundles 5.2.0). Tracking issue: [#202](https://github.com/cqframework/vscode-cql/issues/202).
 
 ### Running validation
 
