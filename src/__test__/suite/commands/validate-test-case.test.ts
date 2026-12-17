@@ -810,7 +810,7 @@ suite('validate-test-case command', () => {
     expect(testCaseDiagnosticCollection.get(Uri.file(tc4File)) ?? []).to.have.lengthOf(0);
   });
 
-  suite('suite folder workaround (LS <= 5.1.0)', () => {
+  suite('suite folder workaround (cql-language-server#175)', () => {
     function writeJson(file: string, body: object): void {
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, JSON.stringify(body));

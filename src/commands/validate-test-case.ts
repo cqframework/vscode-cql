@@ -157,7 +157,7 @@ export function registerValidateOnSave(context: ExtensionContext): void {
       const testConfig = loadTestConfig(cqlPaths.testConfigPath);
       if (!testConfig.validation?.onSave) return;
 
-      // WORKAROUND(cql-language-server <= 5.1.0): a suite-level file (e.g. the Group) would expand
+      // WORKAROUND(cql-language-server#175): a suite-level file (e.g. the Group) would expand
       // to the whole suite on every save, and the LS cannot check suite-level files anyway.
       const expanded = expandSuiteTarget(Uri.file(parentDir));
       if (
@@ -316,7 +316,7 @@ function collectCaseFolders(dir: string, entries: fs.Dirent[], depth: number): s
  * non-existent paths and folders that produce nothing pass through as `[uri]`. Paths are only
  * built with `path.join` and `Uri.file`.
  */
-// WORKAROUND(cql-language-server <= 5.1.0): discoverTestCases treats a folder with suite-level JSON (e.g. Group-*.json) as one test case. Remove once the LS handles suites.
+// WORKAROUND(cql-language-server#175): discoverTestCases treats a folder with suite-level JSON (e.g. Group-*.json) as one test case. Remove once cql-language-server#175 is fixed.
 export function expandSuiteTarget(uri: Uri): Uri[] {
   const dir = uri.fsPath;
   try {
@@ -435,7 +435,7 @@ export async function runValidationAndReport(
   }
   if (targetUris.length === 0) return undefined;
 
-  // WORKAROUND(cql-language-server <= 5.1.0): send the LS test case folders, not suite folders.
+  // WORKAROUND(cql-language-server#175): send the LS test case folders, not suite folders.
   const lsTargets: Uri[] = [];
   const seenLsTargets = new Set<string>();
   for (const uri of targetUris.flatMap(expandSuiteTarget)) {
