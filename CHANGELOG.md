@@ -4,7 +4,7 @@
 
 ## v1.1.0 (prerelease)
 
-Date: 2026-12-17
+Date: 2026-12-18
 
 * bump version to 1.1.0 (pre-release)
 * upgrade to CQL Language Server 5.2.0 (CQL 5.9.0 and clinical-reasoning 4.18.0); the language server pin moves from 5.0.0 to 5.2.0
