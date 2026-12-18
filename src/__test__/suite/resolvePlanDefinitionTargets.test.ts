@@ -121,6 +121,103 @@ suite('resolvePlanDefinitionTargets (temp IG)', () => {
     expect(lookupDefinition(index, 'http://x/PlanDefinition/Main')?.fsPath).to.equal(docPath);
   });
 
+  test('stores an activity summary for ActivityDefinitions and not for PlanDefinitions', () => {
+    write('activitydefinition/AD-Echo.json', {
+      resourceType: 'ActivityDefinition',
+      url: 'http://x/ActivityDefinition/Echo',
+      title: 'Echo',
+      kind: 'ServiceRequest',
+      code: { coding: [{ system: 'http://snomed.info/sct', code: '1', display: 'Echo' }] },
+    });
+    const idx = buildDefinitionIndex(resources, true);
+    const ad = idx.byUrl.get('http://x/ActivityDefinition/Echo');
+    expect(ad?.activitySummary?.kind).to.equal('ServiceRequest');
+    expect(ad?.activitySummary?.codes).to.deep.equal(['Echo (SNOMED|1)']);
+    expect(idx.byUrl.get('http://x/PlanDefinition/Main')).to.not.have.property('activitySummary');
+    const res = resolvePlanDefinitionTargets(
+      { resourceType: 'PlanDefinition', action: [{ definitionCanonical: 'http://x/ActivityDefinition/Echo' }] },
+      docPath,
+      idx,
+    );
+    expect(res['http://x/ActivityDefinition/Echo'].activity?.title).to.equal('Echo');
+  });
+
+  test('marks outcome-shaped PlanDefinitions as outcome plans, and only those', () => {
+    const pd = (name: string, action?: any[], extra: any = {}) =>
+      write(`plandefinition/PlanDefinition-${name}.json`, {
+        resourceType: 'PlanDefinition',
+        id: name,
+        url: `http://x/PlanDefinition/${name}`,
+        ...extra,
+        ...(action ? { action } : {}),
+      });
+    const dynamic = [{ path: 'description', expression: { language: 'text/cql', expression: 'Msg' } }];
+    pd('Medically-Necessary', [{ title: 'Medically Necessary', dynamicValue: dynamic }], { title: 'Medically Necessary' });
+    pd('Untitled-Outcome', [{ title: 'Whatever' }]);
+    pd('Has-Condition', [{ title: 'T', condition: [{ kind: 'applicability', expression: { expression: 'X' } }] }]);
+    pd('Has-Children', [{ title: 'T', action: [{ title: 'child' }] }]);
+    pd('Has-Canonical', [{ title: 'T', definitionCanonical: 'http://x/ActivityDefinition/A' }]);
+    pd('No-Actions', []);
+    pd('Missing-Actions');
+    write('activitydefinition/ActivityDefinition-Plain.json', {
+      resourceType: 'ActivityDefinition',
+      url: 'http://x/ActivityDefinition/Plain',
+    });
+
+    const index = buildDefinitionIndex(resources, true);
+    const isOutcome = (n: string) => lookupDefinition(index, `http://x/PlanDefinition/${n}`)?.isOutcomePlan === true;
+    expect(isOutcome('Medically-Necessary')).to.equal(true);
+    expect(isOutcome('Untitled-Outcome')).to.equal(true);
+    for (const n of ['Has-Condition', 'Has-Children', 'Has-Canonical', 'No-Actions', 'Missing-Actions', 'Main']) {
+      expect(isOutcome(n), n).to.equal(false);
+    }
+    expect(lookupDefinition(index, 'http://x/ActivityDefinition/Plain')?.isOutcomePlan).to.equal(undefined);
+
+    const res = resolvePlanDefinitionTargets(
+      {
+        resourceType: 'PlanDefinition',
+        action: [
+          { definitionCanonical: 'http://x/PlanDefinition/Medically-Necessary' },
+          { definitionCanonical: 'http://x/PlanDefinition/Untitled-Outcome' },
+          { definitionCanonical: 'http://x/PlanDefinition/Has-Condition' },
+        ],
+      },
+      docPath,
+      index,
+    );
+    expect(res['http://x/PlanDefinition/Medically-Necessary']).to.deep.equal({
+      kind: 'outcome-plan',
+      unresolved: false,
+      title: 'Medically Necessary',
+    });
+    // No title: the single action's title is used.
+    expect(res['http://x/PlanDefinition/Untitled-Outcome'].title).to.equal('Whatever');
+    expect(res['http://x/PlanDefinition/Has-Condition'].kind).to.equal('subplan');
+  });
+
+  test('outcome PlanDefinition label: title, single action title, name, id', () => {
+    const pd = (id: string, body: any) =>
+      write(`plandefinition/PlanDefinition-${id}.json`, {
+        resourceType: 'PlanDefinition',
+        id,
+        url: `http://x/PlanDefinition/${id}`,
+        ...body,
+      });
+    pd('Has-Title', { title: 'The Title', name: 'TheName', action: [{ title: 'Action Title' }] });
+    pd('Medically-Necessary', { action: [{ title: 'Medically Necessary' }] });
+    pd('Two-Actions', { name: 'TwoName', action: [{ title: 'A' }, { title: 'B' }] });
+    pd('Empty-Action-Title', { name: 'EmptyName', action: [{ title: '  ' }] });
+    pd('No-Name', { action: [{ description: 'x' }, { description: 'y' }] });
+
+    const index = buildDefinitionIndex(resources, true);
+    const label = (id: string) => lookupDefinition(index, `http://x/PlanDefinition/${id}`)?.outcomeLabel;
+    expect(label('Has-Title')).to.equal('The Title');
+    expect(label('Medically-Necessary')).to.equal('Medically Necessary');
+    expect(label('Two-Actions')).to.equal('TwoName');
+    expect(label('Empty-Action-Title')).to.equal('EmptyName');
+    expect(label('No-Name')).to.equal('No-Name');
+  });
+
   test('matches with the version stripped, preferring an exact url|version match', () => {
     const v1 = write('plandefinition/a-Sub-v1.json', {
       resourceType: 'PlanDefinition',
@@ -179,7 +276,12 @@ suite('resolvePlanDefinitionTargets (temp IG)', () => {
     expect(resolvePlanDefinitionTargets(planDef, docPath)).to.deep.equal({
       'http://x/PlanDefinition/Sub|1.0.0': { kind: 'subplan', unresolved: false, title: 'Sub Flow' },
       'http://x/ActivityDefinition/PAA-Approved': { kind: 'outcome', unresolved: false, title: undefined },
-      'http://x/ActivityDefinition/Echo': { kind: 'activity', unresolved: false, title: 'Order Echo' },
+      'http://x/ActivityDefinition/Echo': {
+        kind: 'activity',
+        unresolved: false,
+        title: 'Order Echo',
+        activity: { title: 'Order Echo', codes: [], products: [], dynamicValues: [], libraries: [] },
+      },
       'http://x/Questionnaire/Intake': { kind: 'questionnaire', unresolved: false, title: undefined },
       'http://x/PlanDefinition/Missing': { kind: 'subplan', unresolved: true },
       'urn:uuid:nowhere': { kind: 'unresolved', unresolved: true },

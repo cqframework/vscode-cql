@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import CqlDrawer from './CqlDrawer'
 import type { GraphNode } from '@shared/graphTransform'
-import { DEFINITION_BADGES } from './nodeTypes'
+import { DEFINITION_BADGE_STYLE } from './nodeTypes'
+import { routingChip } from '@shared/routingChip'
 import type { CqlIndexMap } from './CqlDrawer'
+import ActivityCard from './ActivityCard'
 
 interface Props {
   node: GraphNode
@@ -44,19 +46,25 @@ export default function ActionCell({ node, cqlIndex, outcomes, isActive, onClick
 
       {outcomes && outcomes.length > 0 && (
         <div className="action-cell-outcomes">
-          {outcomes.map((outcome) => (
-            <span
-              key={outcome.id}
-              className={`outcome-badge ${outcome.data.outcome || ''}`}
-              title={outcome.data.definitionCanonical}
-            >
-              {outcome.data.outcome ||
-                (outcome.type === 'definition' && outcome.data.definitionKind
-                  ? DEFINITION_BADGES[outcome.data.definitionKind].toLowerCase()
-                  : 'unknown')}
-            </span>
-          ))}
+          {outcomes.map((outcome) => {
+            const chip = routingChip(outcome)
+            return (
+              <span
+                key={outcome.id}
+                className={`outcome-badge ${chip.styleKey}`}
+                // Same style object as the graph's definition badges, so the two can't drift.
+                style={chip.styleKey === 'definition' ? DEFINITION_BADGE_STYLE : undefined}
+                title={outcome.data.definitionCanonical}
+              >
+                {chip.label}
+              </span>
+            )
+          })}
         </div>
+      )}
+
+      {isActive && node.data.definitionKind === 'activity' && node.data.definitionActivity && (
+        <ActivityCard summary={node.data.definitionActivity} canonical={node.data.definitionCanonical} />
       )}
 
       {node.data.cqlRefs.length > 0 && (

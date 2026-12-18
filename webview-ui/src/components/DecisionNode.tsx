@@ -1,8 +1,11 @@
-import { memo } from 'react'
+import { memo, type CSSProperties } from 'react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
 import type { NodeData } from './nodeTypes'
+import OpenDefinitionButton from './OpenDefinitionButton'
 import {
   ACTIVE_HALO_STYLE,
+  DECISION_BOX_STYLE,
+  SUBPLAN_STACK_SHADOW,
   DEFINITION_BADGES,
   DEFINITION_BADGE_STYLE,
   UNRESOLVED_MARKER_STYLE,
@@ -12,17 +15,19 @@ import {
 type Props = NodeProps & { data: NodeData }
 
 function DecisionNode({ data }: Props) {
-  const activeStyle = data.isActive ? ACTIVE_HALO_STYLE : {}
+  // A decision that routes to a sub-plan gets the same stacked-card edge as a SUB-PLAN node.
+  const stacked = data.definitionKind === 'subplan'
+  const activeStyle: CSSProperties = data.isActive ? ACTIVE_HALO_STYLE : {}
+  const boxShadow = [stacked ? SUBPLAN_STACK_SHADOW : undefined, activeStyle.boxShadow]
+    .filter(Boolean)
+    .join(', ')
 
   return (
     <div
       className="react-flow__node-decision"
       style={{
         position: 'relative',
-        background: '#b1e2f2',
-        color: '#000',
-        border: '2px solid #7ba5b8',
-        borderRadius: '8px',
+        ...DECISION_BOX_STYLE,
         minWidth: 220,
         maxWidth: 300,
         padding: '8px 12px',
@@ -31,6 +36,7 @@ function DecisionNode({ data }: Props) {
         textAlign: 'center',
         cursor: 'pointer',
         ...activeStyle,
+        ...(boxShadow ? { boxShadow } : {}),
       }}
       title={data.description}
       onClick={() => data.onClick?.()}
@@ -48,6 +54,9 @@ function DecisionNode({ data }: Props) {
           {data.definitionTitle && <span style={{ marginLeft: 4 }}>{data.definitionTitle}</span>}
           {data.definitionUnresolved && (
             <span style={UNRESOLVED_MARKER_STYLE} aria-label={UNRESOLVED_TOOLTIP}>!</span>
+          )}
+          {data.onOpenDefinition && (
+            <OpenDefinitionButton data={data} style={{ marginTop: 0, marginLeft: 6 }} />
           )}
         </div>
       )}

@@ -2,10 +2,13 @@ import { expect } from 'chai';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import {
+  canOpenDefinition,
   classifyDefinition,
   collectDefinitionCanonicals,
   estimateNodeDimensions,
   guessDefinitionKind,
+  isOutcomePlanDefinition,
+  outcomePlanLabel,
   isTerminal,
   planToGraph,
   resolveEdgeLabel,
@@ -351,5 +354,186 @@ suite('definition routing (ADR-0002)', () => {
     const plain = estimateNodeDimensions('decision', 'Decide');
     const badged = estimateNodeDimensions('decision', 'Decide', undefined, { kind: 'subplan' });
     expect(badged.height).to.be.greaterThan(plain.height);
+    // The Open button makes a sub-plan's badge row taller than other kinds' badge row.
+    const activityBadged = estimateNodeDimensions('decision', 'Decide', undefined, { kind: 'activity' });
+    expect(badged.height).to.be.greaterThan(activityBadged.height);
+    // The stacked-card edge on a sub-plan decision adds room on the right and bottom only for sub-plans.
+    expect(badged.width).to.be.greaterThan(activityBadged.width);
+  });
+
+  test('a decision node routing to a sub-plan can open it', () => {
+    const g = planToGraph(
+      plan([
+        { id: 'd', title: 'Decide', definitionCanonical: PD, action: [{ id: 'leaf', definitionCanonical: 'http://x/PAA-Approved' }] },
+      ]),
+      { [PD]: { kind: 'subplan', unresolved: false, title: 'Sub Flow' } },
+    );
+    const d = g.nodes.find(n => n.id === 'd')!;
+    expect(d.type).to.equal('decision');
+    expect(d.data.definitionKind).to.equal('subplan');
+    expect(d.data.definitionCanonical).to.equal(PD);
+    expect(canOpenDefinition(d.data)).to.equal(true);
+  });
+
+  test('canOpenDefinition is true only for a sub-plan with a canonical', () => {
+    expect(canOpenDefinition({ definitionKind: 'subplan', definitionCanonical: PD })).to.equal(true);
+    expect(canOpenDefinition({ definitionKind: 'outcome-plan', definitionCanonical: PD })).to.equal(false);
+    expect(canOpenDefinition({ definitionKind: 'outcome-plan' })).to.equal(false);
+    for (const definitionKind of ['activity', 'outcome', 'questionnaire', 'unresolved'] as const) {
+      expect(canOpenDefinition({ definitionKind, definitionCanonical: AD }), definitionKind).to.equal(false);
+    }
+    expect(canOpenDefinition({ definitionKind: 'subplan' })).to.equal(false);
+    expect(canOpenDefinition({ definitionKind: 'subplan', definitionCanonical: '' })).to.equal(false);
+    expect(canOpenDefinition({})).to.equal(false);
+  });
+
+  test('canOpenDefinition keeps Open for a sub-plan guessed from the URL but not found', () => {
+    // An unresolved /PlanDefinition/ canonical is classified `subplan` with definitionUnresolved,
+    // and keeps its Open button (the host warns when it can't find the file). Same as before the
+    // predicate was extracted from FlowCanvas. A canonical with no URL hint is `unresolved`: no button.
+    const g = planToGraph(plan([
+      { id: 'p', definitionCanonical: PD },
+      { id: 'u', definitionCanonical: ODD },
+    ]), { [PD]: classifyDefinition(PD, undefined), [ODD]: classifyDefinition(ODD, undefined) });
+    const byId = Object.fromEntries(g.nodes.map(n => [n.id, n]));
+    expect(byId.p.data.definitionUnresolved).to.equal(true);
+    expect(canOpenDefinition(byId.p.data)).to.equal(true);
+    expect(canOpenDefinition(byId.u.data)).to.equal(false);
+  });
+});
+
+suite('outcome PlanDefinition routing (ADR-0002 §2.1)', () => {
+  const plan = (action: any[]) => ({ resourceType: 'PlanDefinition', action });
+  const MN = 'https://example.org/PlanDefinition/Medically-Necessary';
+  const resolutions = {
+    [MN]: { kind: 'outcome-plan' as const, unresolved: false, title: 'Medically Necessary' },
+  };
+
+  test('isOutcomePlanDefinition is structural', () => {
+    const cond = [{ kind: 'applicability', expression: { expression: 'X' } }];
+    expect(isOutcomePlanDefinition({ action: [{ title: 'Medically Necessary' }] })).to.equal(true);
+    expect(isOutcomePlanDefinition({ action: [{ title: 'a' }, { title: 'b' }] })).to.equal(true);
+    expect(isOutcomePlanDefinition({ action: [{ condition: cond }] })).to.equal(false);
+    expect(isOutcomePlanDefinition({ action: [{ action: [{ title: 'c' }] }] })).to.equal(false);
+    expect(isOutcomePlanDefinition({ action: [{ definitionCanonical: 'http://x' }] })).to.equal(false);
+    expect(isOutcomePlanDefinition({ action: [{ title: 'ok' }, { definitionCanonical: 'http://x' }] })).to.equal(false);
+    expect(isOutcomePlanDefinition({ action: [] })).to.equal(false);
+    expect(isOutcomePlanDefinition({})).to.equal(false);
+    expect(isOutcomePlanDefinition(undefined)).to.equal(false);
+  });
+
+  test('outcomePlanLabel: title, single action title, name, id', () => {
+    expect(outcomePlanLabel({ id: 'i', name: 'n', title: 'T', action: [{ title: 'A' }] })).to.equal('T');
+    expect(outcomePlanLabel({ id: 'Medically-Necessary', action: [{ title: 'Medically Necessary' }] })).to.equal('Medically Necessary');
+    expect(outcomePlanLabel({ id: 'i', name: 'n', action: [{ title: 'A' }, { title: 'B' }] })).to.equal('n');
+    expect(outcomePlanLabel({ id: 'i', name: 'n', action: [{ title: '' }] })).to.equal('n');
+    expect(outcomePlanLabel({ id: 'i', action: [{ title: 'A' }, { title: 'B' }] })).to.equal('i');
+    expect(outcomePlanLabel({})).to.equal(undefined);
+  });
+
+  test('classifyDefinition: outcome label wins over title, then id; unresolved stays a sub-plan', () => {
+    expect(classifyDefinition(MN, { resourceType: 'PlanDefinition', title: 'T', isOutcomePlan: true })).to.deep.equal({
+      kind: 'outcome-plan',
+      unresolved: false,
+      title: 'T',
+    });
+    expect(classifyDefinition(MN, { resourceType: 'PlanDefinition', id: 'Medically-Necessary', isOutcomePlan: true }).title).to.equal(
+      'Medically-Necessary',
+    );
+    expect(
+      classifyDefinition(MN, { resourceType: 'PlanDefinition', title: 'T', outcomeLabel: 'Label', isOutcomePlan: true }).title,
+    ).to.equal('Label');
+    expect(classifyDefinition(MN, undefined)).to.deep.equal({ kind: 'subplan', unresolved: true });
+  });
+
+  test('a leaf routing to an outcome PlanDefinition is a neutral terminal labelled with the target title', () => {
+    const g = planToGraph(plan([{ id: 'l', title: 'Action title', definitionCanonical: MN }]), resolutions);
+    const n = g.nodes[0];
+    expect(n.type).to.equal('terminal');
+    expect(n.data.outcome).to.equal('neutral');
+    expect(n.data.title).to.equal('Medically Necessary');
+    expect(n.data.definitionKind).to.equal('outcome-plan');
+    // Terminal like PAA-* pills: no Open button, no extra height.
+    expect(canOpenDefinition(n.data)).to.equal(false);
+    expect(estimateNodeDimensions('terminal', 'x', undefined, { kind: 'outcome-plan' }).height).to.equal(
+      estimateNodeDimensions('terminal', 'x').height,
+    );
+  });
+
+  test('a PAA-* canonical keeps its outcome color when it resolves to an outcome PlanDefinition', () => {
+    const c = 'http://x/PlanDefinition/PAA-Denied';
+    const g = planToGraph(plan([{ id: 'l', definitionCanonical: c }]), {
+      [c]: { kind: 'outcome-plan', unresolved: false, title: 'Denied' },
+    });
+    expect(g.nodes[0].data.outcome).to.equal('denied');
+  });
+
+  test('PAA-* ActivityDefinition outcomes are unchanged and have no Open button', () => {
+    const c = 'http://x/ActivityDefinition/PAA-Approved';
+    const g = planToGraph(plan([{ id: 'l', title: 'Approve', definitionCanonical: c }]), {
+      [c]: { kind: 'outcome', unresolved: false },
+    });
+    expect(g.nodes[0].type).to.equal('terminal');
+    expect(g.nodes[0].data.outcome).to.equal('approved');
+    expect(g.nodes[0].data.title).to.equal('Approve');
+    expect(canOpenDefinition(g.nodes[0].data)).to.equal(false);
+  });
+
+  test('a decision node routing to an outcome PlanDefinition stays a decision, with no Open button', () => {
+    const g = planToGraph(
+      plan([{ id: 'd', title: 'Decide', definitionCanonical: MN, action: [{ id: 'k', definitionCanonical: 'http://x/PAA-Approved' }] }]),
+      resolutions,
+    );
+    const d = g.nodes.find(n => n.id === 'd')!;
+    expect(d.type).to.equal('decision');
+    expect(d.data.definitionKind).to.equal('outcome-plan');
+    expect(d.data.definitionTitle).to.equal('Medically Necessary');
+    expect(canOpenDefinition(d.data)).to.equal(false);
+    expect(estimateNodeDimensions('decision', 'Decide', undefined, { kind: 'outcome-plan' }).height).to.equal(
+      estimateNodeDimensions('decision', 'Decide', undefined, { kind: 'questionnaire' }).height,
+    );
+  });
+});
+
+suite('activity details on nodes (ADR-0002 §2.4)', () => {
+  const AD = 'http://x/ActivityDefinition/Order-Echo';
+  const SUMMARY = { title: 'Echo', kind: 'ServiceRequest', codes: [], products: [], dynamicValues: [], libraries: [] };
+  const lookup = (c: string) =>
+    ({
+      [AD]: { kind: 'activity', unresolved: false, title: 'Echo', activity: SUMMARY },
+      'http://x/PlanDefinition/Sub': { kind: 'subplan', unresolved: false, title: 'Sub' },
+      'http://x/PAA-Approved': { kind: 'outcome', unresolved: false },
+    }) as any as Record<string, any>;
+  const resolutions = lookup('');
+
+  test('classifyDefinition carries the summary for activities only', () => {
+    const r = classifyDefinition(AD, { resourceType: 'ActivityDefinition', title: 'Echo', activitySummary: SUMMARY as any });
+    expect(r.activity).to.deep.equal(SUMMARY);
+    expect(classifyDefinition(AD, { resourceType: 'ActivityDefinition' })).to.not.have.property('activity');
+    expect(
+      classifyDefinition('http://x/PAA-Approved', { resourceType: 'ActivityDefinition', activitySummary: SUMMARY as any }),
+    ).to.not.have.property('activity');
+  });
+
+  test('leaf and decision activity nodes get the summary; outcome and subplan nodes do not', () => {
+    const graph = planToGraph(
+      {
+        resourceType: 'PlanDefinition',
+        action: [
+          { id: 'leaf', title: 'Leaf', definitionCanonical: AD },
+          { id: 'dec', title: 'Decision', definitionCanonical: AD, action: [{ id: 'c', title: 'C' }] },
+          { id: 'out', title: 'Out', definitionCanonical: 'http://x/PAA-Approved' },
+          { id: 'sub', title: 'Sub', definitionCanonical: 'http://x/PlanDefinition/Sub' },
+        ],
+      } as any,
+      resolutions as any,
+    );
+    const byId = (id: string) => graph.nodes.find((n) => n.id === id)!;
+    expect(byId('leaf').type).to.equal('definition');
+    expect(byId('leaf').data.definitionActivity).to.deep.equal(SUMMARY);
+    expect(byId('dec').type).to.equal('decision');
+    expect(byId('dec').data.definitionActivity).to.deep.equal(SUMMARY);
+    expect(byId('out').data).to.not.have.property('definitionActivity');
+    expect(byId('sub').data).to.not.have.property('definitionActivity');
   });
 });

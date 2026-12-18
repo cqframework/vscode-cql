@@ -1,14 +1,18 @@
-export type Outcome = 'approved' | 'denied' | 'pending'
+import type { ActivitySummary } from './activitySummary'
+
+/** `neutral` is an outcome with no approved/denied meaning we can infer (an outcome PlanDefinition, ADR-0002 §2.1). */
+export type Outcome = 'approved' | 'denied' | 'pending' | 'neutral'
 
 /**
  * What an action's `definitionCanonical` points at (ADR-0002 §2.1).
  * - `outcome`: an ActivityDefinition matching the PAA-Approved/Denied/Pending rule (drawn as an outcome pill)
  * - `activity`: any other ActivityDefinition
  * - `subplan`: a PlanDefinition
+ * - `outcome-plan`: a PlanDefinition that only states an outcome (every action is terminal-looking)
  * - `questionnaire`: a Questionnaire
  * - `unresolved`: not found, and the URL path gives no hint of the resource type
  */
-export type DefinitionKind = 'outcome' | 'activity' | 'subplan' | 'questionnaire' | 'unresolved'
+export type DefinitionKind = 'outcome' | 'outcome-plan' | 'activity' | 'subplan' | 'questionnaire' | 'unresolved'
 
 export interface DefinitionResolution {
   /** For unresolved canonicals this is the kind guessed from the URL path, or `unresolved` if there's no hint. */
@@ -17,6 +21,8 @@ export interface DefinitionResolution {
   unresolved: boolean
   /** The target's `title` (or `name`), when it was found. */
   title?: string
+  /** Set for resolved `activity` targets only: what the Activity details card shows (ADR-0002 §2.4). */
+  activity?: ActivitySummary
 }
 
 /** Resolutions keyed by the canonical exactly as written in the PlanDefinition (version included). */
@@ -51,6 +57,8 @@ export interface GraphNode {
     /** Set (true) only when the host looked the canonical up and didn't find it. */
     definitionUnresolved?: boolean
     definitionTitle?: string
+    /** Set only for nodes that route to a resolved ActivityDefinition (definitionKind `activity`). */
+    definitionActivity?: ActivitySummary
     depth: number
     conditionExpression?: string
     collapsed?: boolean
@@ -131,6 +139,17 @@ export function guessDefinitionKind(canonical: string): Exclude<DefinitionKind, 
 }
 
 /**
+ * Whether a node offers the **Open** button (ADR-0002 §2.3): it routes to a sub-plan and has a
+ * canonical to open. Applies to definition leaves and decision nodes alike. Outcome PlanDefinitions
+ * (`outcome-plan`) are terminal, like `PAA-*` pills, and have no Open button. An unresolved
+ * canonical whose URL path says `/PlanDefinition/` is guessed as `subplan` and still qualifies;
+ * the host then reports that it can't find the file.
+ */
+export function canOpenDefinition(data: Pick<GraphNode['data'], 'definitionKind' | 'definitionCanonical'>): boolean {
+  return data.definitionKind === 'subplan' && !!data.definitionCanonical
+}
+
+/**
  * Classifies a canonical given the resource it resolved to (or undefined when it wasn't found).
  * The PAA-* name rule wins for unresolved canonicals, so outcome pills look the same whether or
  * not the outcome ActivityDefinitions are in the IG (some content, e.g. the heart-transplant
@@ -138,7 +157,16 @@ export function guessDefinitionKind(canonical: string): Exclude<DefinitionKind, 
  */
 export function classifyDefinition(
   canonical: string,
-  target: { resourceType: string; title?: string } | undefined,
+  target:
+    | {
+        resourceType: string
+        title?: string
+        id?: string
+        isOutcomePlan?: boolean
+        outcomeLabel?: string
+        activitySummary?: ActivitySummary
+      }
+    | undefined,
 ): DefinitionResolution {
   const isPaa = resolveOutcome(canonical) !== undefined
   if (!target) {
@@ -147,8 +175,16 @@ export function classifyDefinition(
   const title = target.title
   switch (target.resourceType) {
     case 'ActivityDefinition':
-      return { kind: isPaa ? 'outcome' : 'activity', unresolved: false, title }
+      if (isPaa) return { kind: 'outcome', unresolved: false, title }
+      return {
+        kind: 'activity',
+        unresolved: false,
+        title,
+        ...(target.activitySummary ? { activity: target.activitySummary } : {}),
+      }
     case 'PlanDefinition':
+      // A PlanDefinition that only states an outcome is drawn as an outcome pill (ADR-0002 §2.1).
+      if (target.isOutcomePlan) return { kind: 'outcome-plan', unresolved: false, title: target.outcomeLabel ?? title ?? target.id }
       return { kind: 'subplan', unresolved: false, title }
     case 'Questionnaire':
       return { kind: 'questionnaire', unresolved: false, title }
@@ -163,6 +199,35 @@ export function resolveOutcome(definitionCanonical: string): Outcome | undefined
   if (/PAA-Denied$/.test(base)) return 'denied'
   if (/PAA-Pending$/.test(base)) return 'pending'
   return undefined
+}
+
+/**
+ * True when a PlanDefinition only states an outcome: it has at least one action, and no action
+ * (at any depth) has a `condition`, child `action` or `definitionCanonical`. Structural on purpose;
+ * it never looks at names or titles (ADR-0002 §2.1).
+ */
+export function isOutcomePlanDefinition(planDef: any): boolean {
+  const actions = planDef?.action
+  if (!Array.isArray(actions) || actions.length === 0) return false
+  const terminalLooking = (a: any): boolean =>
+    !!a &&
+    !(Array.isArray(a.condition) && a.condition.length > 0) &&
+    !(Array.isArray(a.action) && a.action.length > 0) &&
+    !a.definitionCanonical
+  return actions.every(terminalLooking)
+}
+
+/**
+ * The label for an outcome PlanDefinition (ADR-0002 §2.1): its `title`, else the title of its single
+ * top-level action (only when it has exactly one, with a non-empty title), else its `name`, else its `id`.
+ */
+export function outcomePlanLabel(planDef: any): string | undefined {
+  const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
+  if (nonEmpty(planDef?.title)) return planDef.title
+  const actions = planDef?.action
+  if (Array.isArray(actions) && actions.length === 1 && nonEmpty(actions[0]?.title)) return actions[0].title
+  if (nonEmpty(planDef?.name)) return planDef.name
+  return nonEmpty(planDef?.id) ? planDef.id : undefined
 }
 
 export function isTerminal(action: PlanAction): boolean {
@@ -198,6 +263,8 @@ const CHAR_W_11 = 5.5
 const LINE_H_12 = 15.6
 const LINE_H_11 = 14.3
 const LINE_H_10 = 13
+/** Extent of the stacked-card edge drawn behind sub-plan decision nodes (px, right and bottom). */
+const STACK_EDGE = 5
 
 export function estimateNodeDimensions(
   type: GraphNode['type'],
@@ -212,10 +279,13 @@ export function estimateNodeDimensions(
       const width = Math.min(Math.max(titleLen * CHAR_W_12 + 24, 220), 300)
       const charsPerLine = (width - 24) / CHAR_W_12
       const lines = Math.max(1, Math.ceil(titleLen / charsPerLine))
-      // A decision that also has a definitionCanonical shows one extra badge line.
-      const badge = definition?.kind ? LINE_H_10 + 6 : 0
-      const height = 16 + lines * LINE_H_12 + badge
-      return { width: Math.round(width), height: Math.round(height) }
+      // A decision that also has a definitionCanonical shows one extra badge line; for a sub-plan
+      // that line also holds the Open button, which is taller than the 10px text.
+      const badge = definition?.kind ? (definition.kind === 'subplan' ? 24 : LINE_H_10 + 6) : 0
+      // A sub-plan's stacked-card edge (box-shadow, drawn 5px outside the box) needs room too.
+      const stack = definition?.kind === 'subplan' ? STACK_EDGE : 0
+      const height = 16 + lines * LINE_H_12 + badge + stack
+      return { width: Math.round(width + stack), height: Math.round(height) }
     }
     case 'definition': {
       const targetLen = definition?.title?.length ?? 0
@@ -316,7 +386,10 @@ function assignId(ctx: IdContext, userId?: string): string {
 function definitionData(
   canonical: string | undefined,
   lookup: DefinitionLookup | undefined,
-): Pick<GraphNode['data'], 'definitionCanonical' | 'definitionKind' | 'definitionUnresolved' | 'definitionTitle'> {
+): Pick<
+  GraphNode['data'],
+  'definitionCanonical' | 'definitionKind' | 'definitionUnresolved' | 'definitionTitle' | 'definitionActivity'
+> {
   if (!canonical) return {}
   // Without a resolution (no index supplied), classify from the canonical alone, without flagging it unresolved.
   const res = lookup?.(canonical)
@@ -326,6 +399,7 @@ function definitionData(
     definitionKind: kind,
     ...(res?.unresolved ? { definitionUnresolved: true } : {}),
     ...(res?.title ? { definitionTitle: res.title } : {}),
+    ...(kind === 'activity' && res?.activity ? { definitionActivity: res.activity } : {}),
   }
 }
 
@@ -352,21 +426,27 @@ function planActionsToGraph(
 
     let node: GraphNode
 
-    if (!hasChildren && definition.definitionKind === 'outcome') {
+    const isOutcomePlan = definition.definitionKind === 'outcome-plan'
+    if (!hasChildren && (definition.definitionKind === 'outcome' || isOutcomePlan)) {
+      // An outcome PlanDefinition keeps the PAA-* color if its canonical matches, else a neutral style,
+      // and is labelled with the target's title.
+      const outcomeTitle = isOutcomePlan ? definition.definitionTitle || title : title
       node = {
         id,
         type: 'terminal',
         data: {
-          title,
+          title: outcomeTitle,
           description,
-          outcome: resolveOutcome(action.definitionCanonical || ''),
+          outcome: resolveOutcome(action.definitionCanonical || '') ?? (isOutcomePlan ? 'neutral' : undefined),
           cqlRefs,
           inputQuestions: inputQuestions.length > 0 ? inputQuestions : undefined,
           ...definition,
           depth,
         },
       }
-      const dims = estimateNodeDimensions(node.type, title, inputQuestions)
+      const dims = estimateNodeDimensions(node.type, outcomeTitle, inputQuestions, {
+        kind: definition.definitionKind,
+      })
       node.width = dims.width
       node.height = dims.height
       nodes.push(node)

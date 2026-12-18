@@ -28,8 +28,9 @@ Date: 2026-12-17
   * questionnaire-style PlanDefinitions (`cpg-questionnaire-generate`) get a **Graph / Questionnaire** toggle that shows the generated Questionnaire
   * Questionnaire form preview, with `answerValueSet` value sets resolved from local `input/vocabulary/valueset/` files (no terminology server)
   * **Save Response** writes a QuestionnaireResponse to `input/tests/questionnaire-responses/` in a CQL project, so responses aren't published by the IG Publisher
+  * collapsible **Legend** in the graph toolbar explaining the node types, edge labels and markers
   * runs entirely in the extension and needs no language server changes; see `docs/adr/0001-plandefinition-questionnaire-viewer.md`
-* show where PlanDefinition actions route in the viewer (#210): each `definitionCanonical` is looked up in the IG's `input/resources/` (or the open file's folder outside an IG) and drawn as an outcome, **ACTIVITY**, **SUB-PLAN** or **QUESTIONNAIRE** node, with a warning marker when it isn't found (the index is cached and refreshed when IG files change). Sub-plan nodes have an **Open** button that opens the PlanDefinition beside the current view; see `docs/adr/0002-plandefinition-definition-routing.md`
+* show where PlanDefinition actions route in the viewer (#210): each `definitionCanonical` is looked up in the IG's `input/resources/` (or the open file's folder outside an IG) and drawn as an outcome, **ACTIVITY**, **SUB-PLAN** or **QUESTIONNAIRE** node (PlanDefinitions that only state an outcome are drawn as outcome pills), with a warning marker when it isn't found (the index is cached and refreshed when IG files change). Sub-plan nodes, and decision nodes that route to a sub-plan, have an **Open** button that opens the PlanDefinition beside the current view; selecting an **ACTIVITY** node shows the ActivityDefinition's kind, code, description and dynamic values in the side panel; see `docs/adr/0002-plandefinition-definition-routing.md`
 
 
 ## v1.0.0

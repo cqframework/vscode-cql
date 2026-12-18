@@ -39,7 +39,8 @@ things: outcome ActivityDefinitions, other ActivityDefinitions, and sub-PlanDefi
   ADR-0001 §2.4:
   - `outcome`: an ActivityDefinition that matches the existing `PAA-*` rule
   - `activity`: any other ActivityDefinition
-  - `subplan`: a PlanDefinition
+  - `outcome-plan`: a PlanDefinition that only states an outcome (see below)
+  - `subplan`: any other PlanDefinition
   - `questionnaire`: a Questionnaire
   - `unresolved`: not found in the index
 - **Unresolved canonicals:** the kind is guessed from the URL path (`/PlanDefinition/`,
@@ -49,6 +50,16 @@ things: outcome ActivityDefinitions, other ActivityDefinitions, and sub-PlanDefi
   at `/PlanDefinition/PAA-*` URLs (the heart-transplant fixture does this). A path guess would turn
   those outcome pills into sub-plans. A canonical that resolves to a real PlanDefinition is still a
   sub-plan, whatever its name.
+- **Outcome PlanDefinitions.** Real content routes leaves to PlanDefinitions that act as outcomes
+  (for example `.../PlanDefinition/Medically-Necessary`): one action with a title and a
+  `dynamicValue`, and nothing else. A resolved PlanDefinition is an `outcome-plan` when it has at
+  least one action and every action (recursively) has no `condition`, no child `action` and no
+  `definitionCanonical`. The index computes this once per file (`isOutcomePlan`), so it is cached
+  with the entry, along with the pill label: the PlanDefinition's `title`, else the title of its
+  single top-level action (only when it has exactly one, with a non-empty title), else its `name`,
+  else its `id`. Outcome nodes are terminal, like `PAA-*` pills, and have no **Open** button. The
+  check is structural, not name-based. Unresolved PlanDefinition canonicals stay
+  guessed sub-plans, because there is no resource to inspect.
 - **The IG root** is the nearest ancestor folder with `ig.ini`, the same walk the ValueSet lookup
   uses (`findIgRoot`). A project with `input/cql` but no `ig.ini` gets the non-IG behaviour.
 - Every node keeps its `definitionCanonical`, including decision nodes and leaves that aren't
@@ -59,13 +70,16 @@ things: outcome ActivityDefinitions, other ActivityDefinitions, and sub-PlanDefi
 | Kind | Look |
 | --- | --- |
 | Outcome | Unchanged: filled pill, green, red or amber |
+| Outcome PlanDefinition | Filled pill with a dashed border and an **OUTCOME** badge, labelled as described above, with no **Open** button (terminal, like `PAA-*` pills). Colored like the `PAA-*` rule if the canonical matches it, else a neutral theme color (`--vscode-badge-*`). A decision node routing to one shows an **OUTCOME** badge and the label in its badge row, without **Open** |
 | Activity | Rectangle with a dashed border, an **ACTIVITY** badge and the target's title |
-| Sub-plan | "Stacked card" double border, a **SUB-PLAN** badge, the target's title and an **Open** button |
+| Sub-plan | "Stacked card" double border, a **SUB-PLAN** badge, the target's title and an **Open** button (a decision node that routes to a sub-plan has it too, in its badge row) |
 | Questionnaire | Rectangle with a **QUESTIONNAIRE** badge and the target's title |
 | Unresolved | The guessed kind's style, plus a warning marker and the tooltip "not found in IG" |
 
 The badges and borders use VS Code theme variables, as ADR-0001 §2.7 requires for webview chrome.
 The outcome colors stay hard-coded because they carry meaning.
+A decision node that routes to a sub-plan also gets the stacked-card edge, and a collapsible **Legend**
+in the graph toolbar explains every kind, built from the same style constants as the nodes.
 
 ### 2.3 Sub-plans open in their own viewer, beside the current one
 
@@ -75,6 +89,20 @@ sub-plan that is already open just focuses its editor.
 
 This uses a button rather than the node click, because clicking a node already selects it,
 highlights its JSON line and opens the CQL drawer.
+
+### 2.4 Activity details card
+
+Selecting a node that routes to a resolved ActivityDefinition (`definitionKind` `activity`: leaf
+ACTIVITY nodes, and decision nodes with an ACTIVITY badge) shows an **Activity** card in that
+action's cell in the side panel: title and canonical, `kind`, intent and priority, `code` and
+`productCodeableConcept` codings (`display (system|code)`), a truncated description, the
+`dynamicValue` entries (`path ← expression`, the fields CQL fills in) and `library`.
+
+The data is computed at index time, like `isOutcomePlan`: `buildDefinitionIndex` stores a small,
+capped `activitySummary` (`summarizeActivityDefinition`, `shared/planEditor/activitySummary.ts`) on
+each ActivityDefinition entry. It travels through `classifyDefinition` and `DefinitionResolutions`
+to `definitionActivity` on the node data, so the webview never reads files and
+`DefinitionIndexCache` is unchanged. Unresolved targets and `PAA-*` outcomes get no card.
 
 ## 3. Alternatives Considered
 
@@ -103,12 +131,15 @@ highlights its JSON line and opens the CQL drawer.
   outside the workspace, appear after reopening the viewer.
 - Targets that live only in FHIR packages (dependencies) show as unresolved.
 - ActivityDefinition and Questionnaire nodes aren't clickable targets yet.
+- Decision nodes that route to a sub-plan have the **Open** button too (one predicate, `canOpenDefinition`, decides for every node type). It is false for outcome PlanDefinitions, which are terminal like `PAA-*` pills.
+- The outcome-PlanDefinition rule is a structural heuristic. A PlanDefinition that is intentionally a one-action stub, but not an outcome, would be drawn as an outcome pill, with no **Open** button. The neutral color is deliberate: words such as "Not" in a title are not reliable enough to infer approved or denied, so only the `PAA-*` canonical rule picks those colors. Name-based detection was rejected because outcome names are content-specific.
 
 ## 5. Agent Directives
 
 - MUST keep `definitionCanonical` on every graph node that has one.
 - MUST resolve canonicals in the extension host, with the version stripped, and MUST NOT call the LS
   to do it.
+- MUST NOT infer an outcome PlanDefinition, or its color, from its name or title; use the structural rule and the `PAA-*` canonical rule.
 - MUST NOT tell node kinds apart by color alone. Each kind needs a badge or border style.
 - MUST open sub-plans with `vscode.openWith(..., 'cql.fhirResource.editor', ViewColumn.Beside)`.
 - MUST NOT change what a node click does to open a sub-plan.

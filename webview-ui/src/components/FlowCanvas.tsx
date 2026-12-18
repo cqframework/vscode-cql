@@ -22,7 +22,8 @@ import DecisionNode from './DecisionNode'
 import TerminalNode from './TerminalNode'
 import InputNode from './InputNode'
 import DefinitionNode from './DefinitionNode'
-import type { GraphNode, GraphEdge, NodePositionMap } from '@shared/graphTransform'
+import Legend from './Legend'
+import { canOpenDefinition, type GraphNode, type GraphEdge, type NodePositionMap } from '@shared/graphTransform'
 
 const nodeTypes: NodeTypes = {
   decision: DecisionNode,
@@ -46,6 +47,9 @@ interface Props {
   showMiniMap?: boolean
   /** Called by a sub-plan node's Open button with its definitionCanonical. */
   onOpenDefinition?: (canonical: string) => void
+  /** Show the legend overlay (bottom-left). Defaults to false. */
+  showLegend?: boolean
+  onCloseLegend?: () => void
 }
 
 function FitViewEffect({ version, nodeId, skipInitialFit, savedViewport }: {
@@ -102,6 +106,8 @@ export default function FlowCanvas({
   onViewportChange,
   showMiniMap = true,
   onOpenDefinition,
+  showLegend = false,
+  onCloseLegend,
 }: Props) {
   const userPositionsRef = useRef<NodePositionMap>({})
   const onPositionsChangeRef = useRef(onPositionsChange)
@@ -128,7 +134,7 @@ export default function FlowCanvas({
             isActive: n.id === activeActionId,
             onClick: () => onNodeClick(n.id),
             onOpenDefinition:
-              n.data.definitionKind === 'subplan' && n.data.definitionCanonical && onOpenDefinition
+              canOpenDefinition(n.data) && onOpenDefinition
                 ? () => onOpenDefinition(n.data.definitionCanonical!)
                 : undefined,
           },
@@ -205,6 +211,7 @@ export default function FlowCanvas({
         <ZoomIndicator />
         <Background gap={20} />
         <Controls />
+        {showLegend && <Legend onClose={() => onCloseLegend?.()} />}
         {showMiniMap && (
         <MiniMap
           nodeStrokeColor="#888"

@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { Handle, Position, type NodeProps } from '@xyflow/react'
-import type { NodeData } from './nodeTypes'
+import { INPUT_BOX_STYLE, type NodeData } from './nodeTypes'
 
 type Props = NodeProps & { data: NodeData }
 
@@ -8,10 +8,7 @@ function InputNode({ data }: Props) {
   return (
     <div
       style={{
-        background: '#ed8eda',
-        color: '#000',
-        border: '2px solid #c56bb3',
-        borderRadius: '8px',
+        ...INPUT_BOX_STYLE,
         minWidth: 180,
         maxWidth: 260,
         padding: '6px 10px',

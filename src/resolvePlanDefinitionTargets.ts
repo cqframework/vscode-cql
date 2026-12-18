@@ -4,8 +4,11 @@ import { findIgRoot, stripVersion } from './resolveQuestionnaireValueSets'
 import {
   classifyDefinition,
   collectDefinitionCanonicals,
+  isOutcomePlanDefinition,
+  outcomePlanLabel,
   type DefinitionResolutions,
 } from './shared/planEditor/graphTransform'
+import { summarizeActivityDefinition, type ActivitySummary } from './shared/planEditor/activitySummary'
 
 /**
  * Resolves PlanDefinition `action.definitionCanonical` targets against local FHIR resources
@@ -21,6 +24,14 @@ export interface DefinitionIndexEntry {
   version?: string
   /** `title`, falling back to `name`. */
   title?: string
+  /** The resource `id`, the last-resort label for an outcome PlanDefinition. */
+  id?: string
+  /** PlanDefinition only: true when it just states an outcome (see isOutcomePlanDefinition). Computed at index time. */
+  isOutcomePlan?: boolean
+  /** Outcome PlanDefinition only: the pill label (title, single action's title, name, id). Computed at index time. */
+  outcomeLabel?: string
+  /** ActivityDefinition only: the details-card summary (ADR-0002 §2.4). Computed at index time. */
+  activitySummary?: ActivitySummary
   fsPath: string
 }
 
@@ -83,6 +94,12 @@ export function buildDefinitionIndex(dir: string, recursive: boolean): Definitio
     const title =
       typeof parsed.title === 'string' ? parsed.title : typeof parsed.name === 'string' ? parsed.name : undefined
     const entry: DefinitionIndexEntry = { resourceType: parsed.resourceType, url, version, title, fsPath: file }
+    if (typeof parsed.id === 'string') entry.id = parsed.id
+    if (parsed.resourceType === 'PlanDefinition' && isOutcomePlanDefinition(parsed)) {
+      entry.isOutcomePlan = true
+      entry.outcomeLabel = outcomePlanLabel(parsed)
+    }
+    if (parsed.resourceType === 'ActivityDefinition') entry.activitySummary = summarizeActivityDefinition(parsed)
     if (!index.byUrl.has(url)) index.byUrl.set(url, entry)
     if (version && !index.byVersionedUrl.has(`${url}|${version}`)) index.byVersionedUrl.set(`${url}|${version}`, entry)
   }

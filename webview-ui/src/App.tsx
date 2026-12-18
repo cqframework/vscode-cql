@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import FlowCanvas from './components/FlowCanvas'
 import ActionsPanel from './components/ActionsPanel'
+import { LEGEND_PANEL_ID } from './components/Legend'
 import { QuestionnaireView } from './components/QuestionnaireView'
 import { planToGraph } from '@shared/graphTransform'
 import type { PlanGraph, SavedLayout, NodePositionMap } from '@shared/graphTransform'
@@ -43,6 +44,20 @@ export default function App() {
       return next
     })
   }, [])
+  // Legend overlay: collapsed by default; expanded state is kept in the webview state like the minimap.
+  const [showLegend, setShowLegend] = useState<boolean>(
+    () => (getVsCodeApi().getState() as { showLegend?: boolean } | undefined)?.showLegend ?? false,
+  )
+  const updateLegend = useCallback((next: boolean) => {
+    setShowLegend(next)
+    const api = getVsCodeApi()
+    api.setState({ ...((api.getState() as object | undefined) ?? {}), showLegend: next })
+  }, [])
+  const legendButtonRef = useRef<HTMLButtonElement>(null)
+  const closeLegend = useCallback(() => {
+    updateLegend(false)
+    legendButtonRef.current?.focus()
+  }, [updateLegend])
   const [graphFocusVersion, setGraphFocusVersion] = useState(0)
   const isProgrammaticScroll = useRef(false)
 
@@ -229,6 +244,16 @@ export default function App() {
           >
             Minimap
           </button>
+          <button
+            ref={legendButtonRef}
+            className={`mode-btn${showLegend ? ' active' : ''}`}
+            onClick={() => updateLegend(!showLegend)}
+            title={showLegend ? 'Hide the legend' : 'Show the legend'}
+            aria-expanded={showLegend}
+            aria-controls={LEGEND_PANEL_ID}
+          >
+            Legend
+          </button>
         </div>
       </div>
       <div className="app-body">
@@ -254,6 +279,8 @@ export default function App() {
           onViewportChange={handleViewportChange}
           showMiniMap={showMiniMap}
           onOpenDefinition={handleOpenDefinition}
+          showLegend={showLegend}
+          onCloseLegend={closeLegend}
         />
       </div>
     </div>
