@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import sinon from 'sinon';
-import { workspace } from 'vscode';
+import { Uri, workspace } from 'vscode';
 import * as cqlClient from '../../../cql-language-server/cqlLanguageClient';
 import { Commands } from '../../../commands/commands';
 import {
@@ -199,7 +199,7 @@ suite('profile validation prewarm', () => {
       path.join(disabled.igRoot, 'input', 'tests', 'config.json'),
       JSON.stringify({ validation: { profile: 'full', packages: ['a#1'] } }),
     );
-    changeHandlers.get(disabled.igRoot)!();
+    changeHandlers.get(Uri.file(disabled.igRoot).fsPath)!();
     expect(sendRequestStub.callCount).to.equal(2);
     expect(sendRequestStub.secondCall.args[1][0].packages).to.deep.equal(['a#1']);
 

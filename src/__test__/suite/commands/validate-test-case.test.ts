@@ -205,7 +205,7 @@ suite('validate-test-case command', () => {
       filePath: folderWithPatient,
     };
     const target1 = resolveIssueTarget(issue1);
-    expect(target1?.fileUri.fsPath).to.equal(patFile);
+    expect(target1?.fileUri.fsPath).to.equal(Uri.file(patFile).fsPath);
     expect(target1?.line).to.equal(0);
 
     const folderWithOnlyEnc = path.join(tmpDir, 'case-only-enc');
@@ -220,7 +220,7 @@ suite('validate-test-case command', () => {
       filePath: folderWithOnlyEnc,
     };
     const target2 = resolveIssueTarget(issue2);
-    expect(target2?.fileUri.fsPath).to.equal(encFile);
+    expect(target2?.fileUri.fsPath).to.equal(Uri.file(encFile).fsPath);
     expect(target2?.line).to.equal(0);
 
     const emptyFolder = path.join(tmpDir, 'case-empty');
