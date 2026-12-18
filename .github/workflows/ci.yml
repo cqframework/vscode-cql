@@ -70,6 +70,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install webview dependencies
+        run: npm ci --prefix webview-ui
+
       # Coverage is reported but not enforced. To add a threshold that fails the
       # build, append one or more of these flags to both test commands below:
       #   --coverage-lines <0-100>      fail if line coverage drops below N%
