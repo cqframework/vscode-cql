@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect } from 'chai';
 import * as sinon from 'sinon';
-import { Uri } from 'vscode';
-import { CqlLibrary, CqlLibraryEvents, CqlProject } from '../../../model/cqlProject';
+import { Uri, workspace } from 'vscode';
+import { CqlLibrary, CqlLibraryEvents, CqlProject, CqlProjectEvents } from '../../../model/cqlProject';
 
 const CQM_URL = 'http://hl7.org/fhir/uv/cqm/StructureDefinition/cqm-testCaseDescription';
 const CQFM_URL = 'http://hl7.org/fhir/us/cqfmeasures/StructureDefinition/cqfm-testCaseDescription';
@@ -38,18 +38,38 @@ suite('CqlProject test case description (cqm/cqfm)', () => {
   }
 
   const descriptionOf = (id: string) =>
-    lib.TestCases.find(tc => tc.uri.fsPath === caseDir(id))?.description;
+    lib.TestCases.find(tc => tc.uri.fsPath === Uri.file(caseDir(id)).fsPath)?.description;
 
-  setup(() => {
+  setup(async () => {
     igRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'cql-desc-'));
     fs.mkdirSync(path.join(igRoot, 'input', 'cql'), { recursive: true });
+    // CqlProject has no dispose(); stub watcher creation (before construction) so no
+    // real OS watchers hold handles on igRoot (Windows ENOTEMPTY on teardown).
+    const noopDisposable = { dispose() {} };
+    sinon.stub(workspace, 'createFileSystemWatcher').callsFake(
+      () =>
+        ({
+          onDidCreate: () => noopDisposable,
+          onDidChange: () => noopDisposable,
+          onDidDelete: () => noopDisposable,
+          dispose() {},
+        }) as unknown as ReturnType<typeof workspace.createFileSystemWatcher>,
+    );
     project = new CqlProject(igRoot, []);
+    // Let the unawaited initial library/test scan settle so nothing touches igRoot after teardown.
+    await new Promise<void>(resolve => {
+      const timer = setTimeout(resolve, 5000);
+      project.once(CqlProjectEvents.SCAN_COMPLETE, () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
     lib = new CqlLibrary(Uri.file(path.join(igRoot, 'input', 'cql', `${LIB_NAME}.cql`)));
   });
 
   teardown(() => {
     sinon.restore();
-    fs.rmSync(igRoot, { recursive: true, force: true });
+    fs.rmSync(igRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 
   suite('initial load', () => {
