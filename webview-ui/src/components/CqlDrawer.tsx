@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { highlighterPromise } from '../cqlGrammar'
 import type { CqlRef } from '@shared/graphTransform'
+import { shikiThemeForBodyClasses } from '@shared/shikiTheme'
 
 export interface CqlIndexMap {
   [canonicalUrl: string]: {
@@ -60,7 +61,7 @@ export default function CqlDrawer({ cqlRefs, cqlIndex, isOpen, onToggle }: Props
                     <CqlBlock statement={statement} />
                   ) : (
                     <div className="cql-statement">
-                      <span style={{ color: '#0000ff' }}>define</span> &ldquo;{ref.expression}&rdquo;
+                      <span className="cql-keyword">define</span> &ldquo;{ref.expression}&rdquo;
                     </div>
                   )}
                 </div>
@@ -73,14 +74,30 @@ export default function CqlDrawer({ cqlRefs, cqlIndex, isOpen, onToggle }: Props
   )
 }
 
+function currentShikiTheme() {
+  return shikiThemeForBodyClasses(document.body.className)
+}
+
 function CqlBlock({ statement }: { statement: string }) {
   const [html, setHtml] = useState<string | null>(null)
+  const [theme, setTheme] = useState(currentShikiTheme)
+
+  // VS Code swaps the body theme class when the user changes color theme.
+  useEffect(() => {
+    const observer = new MutationObserver(() => setTheme(currentShikiTheme()))
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
+    let cancelled = false
     highlighterPromise.then((hl) => {
-      setHtml(hl.codeToHtml(statement, { lang: 'cql', theme: 'github-light' }))
+      if (!cancelled) setHtml(hl.codeToHtml(statement, { lang: 'cql', theme }))
     })
-  }, [statement])
+    return () => {
+      cancelled = true
+    }
+  }, [statement, theme])
 
   if (html === null) {
     return <div className="cql-statement">{statement}</div>

@@ -167,12 +167,12 @@ html, body, #root {
 
 .outcome-badge.approved {
   background: #1a734e33;
-  color: #1a734e;
+  color: var(--vscode-charts-green, #1a734e);
 }
 
 .outcome-badge.denied {
   background: #78264f33;
-  color: #78264f;
+  color: var(--vscode-charts-red, #78264f);
 }
 
 .outcome-badge.neutral {
@@ -188,7 +188,7 @@ html, body, #root {
 
 .outcome-badge.pending {
   background: #f7ae6a55;
-  color: #b86a20;
+  color: var(--vscode-charts-orange, #b86a20);
 }
 
 .activity-card {
@@ -341,10 +341,17 @@ html, body, #root {
   white-space: pre-wrap;
   font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
   font-size: 11px;
-  background: #ffffff;
+  background: var(--vscode-textCodeBlock-background, var(--vscode-editor-background));
+  color: var(--vscode-editor-foreground);
+  border: 1px solid var(--vscode-panelBorder, transparent);
   padding: 0.5em;
   border-radius: 4px;
   overflow-x: auto;
+}
+
+/* Fallback `define` keyword when no statement text is available */
+.cql-statement .cql-keyword {
+  color: var(--vscode-symbolIcon-keywordForeground, var(--vscode-textLink-foreground));
 }
 
 /* Reset Shiki's <pre> wrapper so it fits inside .cql-statement */
@@ -376,7 +383,8 @@ html, body, #root {
 .questionnaire-body {
   flex: 1;
   overflow-y: auto;
-  background: #fff;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-editor-foreground);
   padding: 1em;
 }
 
