@@ -1,6 +1,6 @@
 ---
 title: "ADR-0001: PlanDefinition and Questionnaire viewer"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-03"
 tags: ["viewer", "custom-editor", "webview", "plandefinition", "questionnaire", "fhir"]
 issues: ["#205"]
@@ -38,7 +38,9 @@ The viewer is a `CustomTextEditorProvider` with view type `cql.fhirResource.edit
 `priority: "option"`. Users choose it with **Open With…**. Its selector matches only:
 
 - file names containing `PlanDefinition` or `Questionnaire` (either capitalisation of each word)
-- files in a `plandefinition/` or `questionnaire/` folder
+- files in a `plandefinition/` or `questionnaire/` folder. The patterns are `**/plandefinition/*.json`
+  and `**/questionnaire/*.json` (with the case variants), so they match direct children of such a
+  folder at any depth.
 
 `registerFhirResourceEditor(context)` is called in `activate()`. A test opens a file through
 `vscode.openWith` to prove the editor is registered, not just exported.
@@ -46,7 +48,7 @@ The viewer is a `CustomTextEditorProvider` with view type `cql.fhirResource.edit
 ### 2.3 Webview built with React and Vite, host stays on `tsc`
 
 - `webview-ui/` is a separate React 19 + Vite project. It builds into `dist/webview/`.
-  `npm run compile` runs `compile:webview` before `tsc`.
+  `npm run compile` runs `typecheck:webview`, then `compile:webview`, then `tsc`.
 - The extension host keeps building with plain `tsc`. Adding esbuild for the host would add risk
   without fixing anything.
 - `.vscodeignore` keeps the `webview-ui/` source out of the package and includes `dist/webview/`.
@@ -86,8 +88,11 @@ The form's **Save Response** writes a QuestionnaireResponse file.
   the save refuses to write if that path is the source file.
 - **CQL Explorer:** `questionnaire-responses` is in `RESERVED_TEST_SUBDIRS`, so test-case discovery
   never treats it as a resource-type folder.
-- **Feedback:** each save shows a notification ("Saved" or "Updated") with **Open** and **Reveal in
-  Explorer** buttons. A failed write shows an error.
+- **Feedback:** if the response file already exists, a modal asks for confirmation before it is
+  overwritten, and cancelling writes nothing. Each save then shows a notification ("Saved" or
+  "Updated") with **Open** and **Reveal in Explorer** buttons. A failed write shows an error.
+- **Other resources:** opening a QuestionnaireResponse file in the viewer shows a "cannot be viewed"
+  message that points to the Questionnaire.
 
 The IG Publisher loads `input/resources` and the other template resource folders as IG artifacts,
 but `input/tests` is not a publisher folder (the `ig-publisher` skill, citing IG Publisher 3.0.4 and
@@ -98,8 +103,14 @@ fhir.base.template 1.0.0). It already holds test data, including the extension's
 
 - React Flow's CSS variables are mapped to VS Code theme colors for the canvas, controls, minimap,
   edges and edge labels. High-contrast themes add the contrast outline.
-- Node outcome colors (approved, denied, pending, input) stay hard-coded, because they carry
-  meaning.
+- The approved, denied and pending outcome colors, and the decision and input box colors, stay
+  hard-coded, because they carry meaning. The neutral OUTCOME pill and the definition-node badges use
+  theme variables.
+- The CQL drawer picks a Shiki theme from the VS Code body class (light, `github-dark` or
+  `github-dark-high-contrast`) and re-themes when the theme changes.
+- The Questionnaire preview uses a MUI theme whose mode and surface colors are resolved from VS Code
+  CSS variables, with fallbacks. They are resolved to concrete colors because MUI can't parse
+  `var()`, and the renderer's own theme provider is hard-wired to light.
 - The React Flow attribution badge is hidden (`proOptions.hideAttribution`). The extension is free
   and open source, and React Flow's MIT licence allows hiding it.
 
@@ -108,6 +119,8 @@ fhir.base.template 1.0.0). It already holds test data, including the extension's
 - Moved node positions and the viewport are saved per file in `workspaceState`.
 - Minimap visibility is kept in the webview's own state, so it applies per tab and survives the tab
   being hidden or reloaded. It defaults to shown.
+- The graph **Legend** (a toolbar toggle that opens a bottom-left overlay, collapsed by default) keeps
+  its state the same way. ADR-0002 §2.2 describes it.
 
 ## 3. Alternatives Considered
 
@@ -139,18 +152,18 @@ fhir.base.template 1.0.0). It already holds test data, including the extension's
 - The viewer works without LS changes, and `$apply` can be added later without reworking it.
 - The webview bundle is about 3.2 MB, and Vite warns about the chunk size. Splitting it is a
   follow-up.
-- The webview has no automated tests, and the build doesn't type-check it. A manual
-  `tsc --noEmit -p webview-ui` reports 5 errors carried over from `463b70f`. The webview behaviour
-  is checked by hand in UAT, using a set of sample PlanDefinitions and Questionnaires kept outside
-  the repository.
+- The React components have no automated tests, but the pure logic they use lives in
+  `src/shared/planEditor/` and is unit-tested, and `npm run compile` type-checks the webview first.
+  The webview behaviour is checked by hand in UAT, using a set of sample PlanDefinitions and
+  Questionnaires kept outside the repository.
 - Known limits, carried over from the prototype:
   - Converting a PlanDefinition to a Questionnaire uses only `action[0]`, and makes every item a
     required boolean.
-  - The graph ignores `selectionBehavior`, `relatedAction` and Library references.
+  - The graph ignores `selectionBehavior` and `relatedAction`.
   - Value-set warnings appear only in the log, and a corrupt ValueSet file is reported as "not
     found".
-- A second Save Response for the same file overwrites the earlier response (the notification says
-  "Updated").
+- A second Save Response for the same file asks for confirmation in a modal before it overwrites the
+  earlier response. Cancelling writes nothing, and otherwise the notification says "Updated".
 - Responses from files outside a CQL project still go next to the source.
 
 ## 5. Agent Directives

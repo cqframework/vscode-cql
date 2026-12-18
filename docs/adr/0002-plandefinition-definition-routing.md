@@ -1,6 +1,6 @@
 ---
 title: "ADR-0002: Show PlanDefinition action routing in the viewer"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-09"
 tags: ["viewer", "webview", "plandefinition", "activitydefinition", "fhir"]
 issues: ["#210"]
@@ -13,8 +13,8 @@ where each action routes: to another PlanDefinition, or to an ActivityDefinition
 
 An action routes through `action.definitionCanonical`, a canonical URL. The URL can point to an
 ActivityDefinition, which is a template for one request. It can also point to another
-PlanDefinition, a sub-plan whose actions run in its place, or to a Questionnaire. The viewer
-currently handles these cases (`src/shared/planEditor/graphTransform.ts`):
+PlanDefinition, a sub-plan whose actions run in its place, or to a Questionnaire. Before this
+change, the viewer handled these cases (`src/shared/planEditor/graphTransform.ts`):
 
 - **Outcome ActivityDefinitions:** a leaf whose canonical ends in `PAA-Approved`, `PAA-Denied` or
   `PAA-Pending` becomes a colored terminal pill.
@@ -49,11 +49,11 @@ things: outcome ActivityDefinitions, other ActivityDefinitions, and sub-PlanDefi
 - **The `PAA-*` rule beats the URL path** for unresolved canonicals. Some content puts its outcomes
   at `/PlanDefinition/PAA-*` URLs (the heart-transplant fixture does this). A path guess would turn
   those outcome pills into sub-plans. A canonical that resolves to a real PlanDefinition is still a
-  sub-plan, whatever its name.
+  sub-plan, whatever its name, unless it meets the outcome-plan rule.
 - **Outcome PlanDefinitions.** Real content routes leaves to PlanDefinitions that act as outcomes
   (for example `.../PlanDefinition/Medically-Necessary`): one action with a title and a
   `dynamicValue`, and nothing else. A resolved PlanDefinition is an `outcome-plan` when it has at
-  least one action and every action (recursively) has no `condition`, no child `action` and no
+  least one action and every top-level action has no `condition`, no child `action` and no
   `definitionCanonical`. The index computes this once per file (`isOutcomePlan`), so it is cached
   with the entry, along with the pill label: the PlanDefinition's `title`, else the title of its
   single top-level action (only when it has exactly one, with a non-empty title), else its `name`,
@@ -78,8 +78,13 @@ things: outcome ActivityDefinitions, other ActivityDefinitions, and sub-PlanDefi
 
 The badges and borders use VS Code theme variables, as ADR-0001 §2.7 requires for webview chrome.
 The outcome colors stay hard-coded because they carry meaning.
-A decision node that routes to a sub-plan also gets the stacked-card edge, and a collapsible **Legend**
-in the graph toolbar explains every kind, built from the same style constants as the nodes.
+A decision node that routes to a sub-plan also gets the stacked-card edge, and a **Legend** toggle in
+the graph toolbar opens an overlay (collapsed by default, state kept in webview state) that explains
+every kind, built from the same style constants as the nodes.
+
+An unresolved canonical whose URL path says `/PlanDefinition/` is guessed as a sub-plan and keeps its
+**Open** button. Clicking it shows a warning that the target was not found. Outcome PlanDefinitions
+and `PAA-*` pills have no **Open** button.
 
 ### 2.3 Sub-plans open in their own viewer, beside the current one
 

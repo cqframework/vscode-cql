@@ -25,5 +25,5 @@ decided, why, and what was rejected.
 
 | ADR | Title | Status |
 | --- | --- | --- |
-| [ADR-0001](0001-plandefinition-questionnaire-viewer.md) | PlanDefinition and Questionnaire viewer | Proposed |
-| [ADR-0002](0002-plandefinition-definition-routing.md) | Show PlanDefinition action routing in the viewer | Proposed |
+| [ADR-0001](0001-plandefinition-questionnaire-viewer.md) | PlanDefinition and Questionnaire viewer | Accepted |
+| [ADR-0002](0002-plandefinition-definition-routing.md) | Show PlanDefinition action routing in the viewer | Accepted |
