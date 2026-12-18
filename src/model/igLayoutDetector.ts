@@ -27,7 +27,7 @@ export const KNOWN_RESOURCE_TYPES = new Set([
  * Directory names under input/tests/ that are never FHIR resource type directories
  * and should be excluded from test case discovery.
  */
-export const RESERVED_TEST_SUBDIRS = new Set(['results', '__MACOSX']);
+export const RESERVED_TEST_SUBDIRS = new Set(['results', '__MACOSX', 'questionnaire-responses']);
 
 export enum DeviationKind {
   /** Test cases found directly under input/tests/{name}/ (no resource-type level). */

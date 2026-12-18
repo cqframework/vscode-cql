@@ -2,6 +2,39 @@
 
 
 
+## v1.1.0 (prerelease)
+
+Date: 2026-12-18
+
+* bump version to 1.1.0 (pre-release)
+* upgrade to CQL Language Server 5.2.0 (CQL 5.9.0 and clinical-reasoning 4.18.0); the language server pin moves from 5.0.0 to 5.2.0
+* read the test case description from `cqm-testCaseDescription` (Quality Measure IG, written by MADiE) as well as `cqfm-testCaseDescription`, preferring CQM (#201)
+* config.jsonc schema: parameter values are CQL literals; String values must be single-quoted, e.g. `'HMO'` (#198)
+* exclude compiled unit tests (`dist/__test__`) from the VSIX (#197)
+* add `docs/adr/` with ADR conventions and cross-repo links (#199)
+* add test case validation (#202), requires CQL Language Server 5.1.0 or newer:
+  * new `CQL: Validate Test Case Resources` command (Command Palette and VS Code Explorer context menu on `input/tests`) that reports findings in the Problems panel at the offending file and line
+  * CQL Explorer integration: **Validate Test Case Resources** and **Validate All Test Cases** actions, with test case icons (error, warning, pass) and tooltips showing the counts
+  * error and warning icons on each resource file under a test case in the CQL Explorer, with a tooltip listing its findings; errors take precedence over warnings
+  * validation warnings appear as warnings (not errors) in the Problems panel
+  * validate on save via `validation.onSave`
+  * check test cases before Execute CQL / Debug via `validation.beforeExecute` (`off`, `warn`, `block`)
+  * optional FHIR profile validation with the HL7 FHIR Validator (`validation.profile`: `quick` or `full`, plus `packages`, `suppress`, `downgrade`), with background prewarm of the validator and a WARMING notice while it builds
+  * Validation section in the config editor
+  * suite folders are expanded to their individual case folders before validation, so suite-level JSON (e.g. `Group-*.json`) is not treated as a test case
+  * `validation` block added to the `config.json(c)` JSON schema, which now also applies to `config.json`
+* add a PlanDefinition and Questionnaire viewer (#205), opened with **Open With… > CQL FHIR Resource Editor** on files with `PlanDefinition` or `Questionnaire` in the name, or files in a `plandefinition/` or `questionnaire/` folder:
+  * PlanDefinition graph: actions drawn as decision, outcome and input nodes with their condition expressions (React Flow), flagging conditions whose CQL expression isn't defined in the library
+  * questionnaire-style PlanDefinitions (`cpg-questionnaire-generate`) get a **Graph / Questionnaire** toggle that shows the generated Questionnaire
+  * Questionnaire form preview, with `answerValueSet` value sets resolved from local `input/vocabulary/valueset/` files (no terminology server)
+  * **Save Response** writes a QuestionnaireResponse to `input/tests/questionnaire-responses/` in a CQL project, so responses aren't published by the IG Publisher
+  * collapsible **Legend** in the graph toolbar explaining the node types, edge labels and markers
+  * the CQL drawer and the Questionnaire preview follow dark and high-contrast themes
+  * **Save Response** asks before overwriting an existing response
+  * runs entirely in the extension and needs no language server changes; see `docs/adr/0001-plandefinition-questionnaire-viewer.md`
+* show where PlanDefinition actions route in the viewer (#210): each `definitionCanonical` is looked up in the IG's `input/resources/` (or the open file's folder outside an IG) and drawn as an outcome, **ACTIVITY**, **SUB-PLAN** or **QUESTIONNAIRE** node (PlanDefinitions that only state an outcome are drawn as neutral **OUTCOME** pills), with a warning marker when it isn't found (the index is cached and refreshed when IG files change). Sub-plan nodes, and decision nodes that route to a sub-plan, have an **Open** button that opens the PlanDefinition beside the current view, and shows a warning if the sub-plan isn't found; selecting an **ACTIVITY** node shows the ActivityDefinition's kind, intent and priority, codes and products, description, dynamic values and libraries in the side panel; see `docs/adr/0002-plandefinition-definition-routing.md`
+
+
 ## v1.0.0
 
 Date: 2026-11-07

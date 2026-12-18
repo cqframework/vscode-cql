@@ -26,6 +26,7 @@ import { resolveParameters } from '../helpers/parametersHelper';
 import { CqlSolution } from '../model/cqlSolution';
 import { CqlParametersConfig, ParameterEntry, ResultParameterEntry } from '../model/parameters';
 import { getMeasureReportData, getTestCases, TestCase } from '../model/testCase';
+import { preExecutionCheck } from './validate-test-case';
 import { VersionInfo } from '../protocol';
 import { getExtensionVersion } from '../extensionState';
 import * as log from '../log-services/logger';
@@ -111,6 +112,18 @@ export async function executeCQLFile(
 
   if (effectiveTestCases.length === 0) {
     effectiveTestCases.push({});
+  }
+
+  const validationMode = testConfig.validation?.beforeExecute ?? 'off';
+  if (validationMode !== 'off') {
+    const shouldProceed = await preExecutionCheck(
+      effectiveTestCases,
+      validationMode,
+      batchMode,
+    );
+    if (!shouldProceed) {
+      return;
+    }
   }
 
   const cqlSource = fs.readFileSync(cqlFileUri.fsPath, 'utf-8');

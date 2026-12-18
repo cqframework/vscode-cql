@@ -1,6 +1,6 @@
 {
   "name": "cql",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "displayName": "Clinical Quality Language (CQL)",
   "description": "Syntax highlighting, linting, and execution for the HL7 Clinical Quality Language (CQL) for VS Code",
   "publisher": "cqframework",
@@ -78,6 +78,27 @@
         "language": "ast",
         "scopeName": "source.ast",
         "path": "./syntaxes/ast.tmLanguage.json"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "cql.fhirResource.editor",
+        "displayName": "CQL FHIR Resource Editor",
+        "selector": [
+          {
+            "filenamePattern": "*[Pp]lan[Dd]efinition*.json"
+          },
+          {
+            "filenamePattern": "**/[Pp]lan[Dd]efinition/*.json"
+          },
+          {
+            "filenamePattern": "*[Qq]uestionnaire*.json"
+          },
+          {
+            "filenamePattern": "**/[Qq]uestionnaire/*.json"
+          }
+        ],
+        "priority": "option"
       }
     ],
     "commands": [
@@ -219,6 +240,23 @@
         "title": "View ELM - AST",
         "category": "CQL Explorer",
         "icon": "$(symbol-structure)"
+      },
+      {
+        "command": "cql.test-case.validate",
+        "title": "Validate Test Case Resources",
+        "category": "CQL"
+      },
+      {
+        "command": "cql.explorer.test-case.validate",
+        "title": "Validate Test Case Resources",
+        "category": "CQL Explorer",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "cql.explorer.test-cases.validate-all",
+        "title": "Validate All Test Cases",
+        "category": "CQL Explorer",
+        "icon": "$(check-all)"
       },
       {
         "command": "cql.explorer.test-case.debug",
@@ -417,6 +455,14 @@
           "when": "false"
         },
         {
+          "command": "cql.explorer.test-case.validate",
+          "when": "false"
+        },
+        {
+          "command": "cql.explorer.test-cases.validate-all",
+          "when": "false"
+        },
+        {
           "command": "cql.explorer.test-case.clone",
           "when": "false"
         },
@@ -597,6 +643,11 @@
           "when": "view == cql-libraries && viewItem == cql-testcase"
         },
         {
+          "command": "cql.explorer.test-case.validate",
+          "group": "2:test-case@1",
+          "when": "view == cql-libraries && viewItem == cql-testcase"
+        },
+        {
           "command": "cql.explorer.test-case.clone",
           "group": "3:test-case",
           "when": "view == cql-libraries && viewItem == cql-testcase"
@@ -665,6 +716,11 @@
           "command": "cql.explorer.test-case.execute-select",
           "when": "view == cql-libraries && viewItem =~ /cql-testcase-root/",
           "group": "1:test-case-root"
+        },
+        {
+          "command": "cql.explorer.test-cases.validate-all",
+          "when": "view == cql-libraries && viewItem =~ /cql-testcase-root/",
+          "group": "1:test-case-root@1"
         },
         {
           "command": "cql.explorer.test-case.execute-select",
@@ -768,6 +824,13 @@
           "when": "view == cql-libraries && cql.sortDescending",
           "group": "2_sort@1"
         }
+      ],
+      "explorer/context": [
+        {
+          "command": "cql.test-case.validate",
+          "group": "cql@1",
+          "when": "resourceScheme == file && (resourceExtname == .json || explorerResourceIsFolder) && resourcePath =~ /input[\\\\/]tests/"
+        }
       ]
     },
     "views": {
@@ -843,6 +906,10 @@
       {
         "fileMatch": "**/input/tests/config.jsonc",
         "url": "./schemas/cql-config.schema.json"
+      },
+      {
+        "fileMatch": "**/input/tests/config.json",
+        "url": "./schemas/cql-config.schema.json"
       }
     ],
     "configurationDefaults": {
@@ -854,19 +921,24 @@
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p ./",
+    "compile": "npm run typecheck:webview && npm run compile:webview && tsc -p ./",
+    "typecheck:webview": "tsc --noEmit -p webview-ui",
+    "compile:webview": "cd webview-ui && npx vite build",
     "watch": "tsc -watch -p ./",
+    "watch:webview": "cd webview-ui && npx vite build --watch",
     "package": "node scripts/clean-dist.js && npx @vscode/vsce package --out build",
     "package:local": "npm run compile && node scripts/download-jar.js && npx @vscode/vsce package --out build --ignoreFile .vscodeignore.local",
     "pretest": "node scripts/clean-dist.js && npm run compile",
     "test": "vscode-test",
-    "changelog": "node scripts/update-changelog.js"
+    "changelog": "node scripts/update-changelog.js",
+    "version:check": "node scripts/update-version.js check",
+    "test:scripts": "node --test scripts/_tests/*.test.js"
   },
   "javaDependencies": {
     "cql-language-server": {
       "groupId": "org.opencds.cqf.cql.ls",
       "artifactId": "cql-ls-server",
-      "version": "5.0.0"
+      "version": "5.2.0"
     }
   },
   "devDependencies": {

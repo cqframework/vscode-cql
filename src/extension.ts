@@ -13,9 +13,12 @@ import { register as registerExecuteCqlFile } from './commands/execute-cql-file'
 import { register as registerSelectLibraries } from './commands/select-libraries';
 import { register as registerSelectTestCases } from './commands/select-test-cases';
 import { register as registerDebugTestCase } from './commands/debug-test-case';
+import { register as registerValidateTestCase } from './commands/validate-test-case';
+import { prewarmAllProjects } from './commands/profile-validation';
 import { register as registerLogCommands } from './commands/log-files';
 import { register as registerViewElmCommand } from './commands/view-elm';
 import { register as registerCqlVirtualSourceContentProvider } from './cql-service/cqlVirtualSourceContentProvider';
+import { register as registerFhirResourceEditor } from './views/fhirResourceEditor';
 import { cqlLanguageClientInstance } from './cql-language-server/cqlLanguageClient';
 import { CqlDebugAdapterDescriptorFactory } from './debug/cqlDebugAdapterDescriptorFactory';
 import { CqlDebugAstTrackerFactory } from './debug/cqlDebugAstTracker';
@@ -99,9 +102,11 @@ export function activate(context: ExtensionContext): Promise<void> {
   registerExecuteCqlFile(context);
   registerSelectTestCases(context);
   registerDebugTestCase(context);
+  registerValidateTestCase(context);
   registerLogCommands(context);
   registerViewElmCommand(context);
   registerCqlVirtualSourceContentProvider(context);
+  registerFhirResourceEditor(context);
   activateStepGranularityToggle(context);
   const controller = activateController(context);
   context.subscriptions.push(controller);
@@ -171,6 +176,7 @@ async function startServer(
       ),
     );
     statusBar.showStatusBar();
+    prewarmAllProjects();
   } catch (error) {
     log.error(`Failed to start server: ${error}`);
   }

@@ -28,6 +28,86 @@
           { "$ref": "#/definitions/libraryParameterBlock" }
         ]
       }
+    },
+    "validation": {
+      "description": "Test case resource validation (requires cql-language-server 5.1.0 or newer). Run it from the 'Validate Test Case Resources' command, the CQL Explorer, on save, or before Execute CQL.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "onSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Validate a test case's folder (debounced) when one of its JSON files is saved. Edits under 'results' and 'shared' folders are ignored. Profile validation always runs in quick mode here."
+        },
+        "beforeExecute": {
+          "type": "string",
+          "enum": ["off", "warn", "block"],
+          "default": "off",
+          "description": "Validate the test cases before Execute CQL or Debug. 'off' skips the check, 'warn' asks whether to proceed when errors are found, 'block' stops execution when errors are found."
+        },
+        "options": {
+          "description": "Which validation checks to run. Every check is on unless set to false.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "checkReferences": {
+              "type": "boolean",
+              "default": true,
+              "description": "Report references that cannot be resolved within the test case or its shared resources."
+            },
+            "checkDuplicateIds": {
+              "type": "boolean",
+              "default": true,
+              "description": "Report the same resource type/id appearing in more than one file of a test case."
+            },
+            "checkPatientLinkage": {
+              "type": "boolean",
+              "default": true,
+              "description": "Report resources that do not point at the test case's single Patient."
+            },
+            "checkRequiredFields": {
+              "type": "boolean",
+              "default": true,
+              "description": "Report missing mandatory fields on common resource types."
+            },
+            "checkMadieStructure": {
+              "type": "boolean",
+              "default": true,
+              "description": "Check MADiE structure: MeasureReport subject and the .madie manifest listing the test case."
+            },
+            "sharedDirs": {
+              "type": "array",
+              "default": [],
+              "description": "Extra directories of shared resources, relative to input/tests. A 'shared' folder next to a test case is always read.",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "profile": {
+          "type": "string",
+          "enum": ["off", "quick", "full"],
+          "default": "off",
+          "description": "FHIR profile validation with the HL7 FHIR Validator. 'quick' checks local references and their target types; 'full' also checks reference targets against targetProfile and keeps informational messages. The first run builds the validator (30 seconds to 2 minutes) and returns only the custom checks until it is ready. Needs an ig.ini at or above input/tests."
+        },
+        "suppress": {
+          "type": "array",
+          "default": [],
+          "description": "FHIR Validator message ids (or message text containing a space) to drop from the results.",
+          "items": { "type": "string" }
+        },
+        "downgrade": {
+          "type": "array",
+          "default": [],
+          "description": "FHIR Validator message ids to report as warnings instead of errors.",
+          "items": { "type": "string" }
+        },
+        "packages": {
+          "type": "array",
+          "default": [],
+          "description": "Extra FHIR packages, as 'id#version', loaded on top of the IG's dependsOn (for example 'hl7.fhir.us.qicore#6.0.0').",
+          "items": { "type": "string", "pattern": "^[^#\\s]+#[^#\\s]+$" }
+        }
+      }
     }
   },
   "definitions": {
@@ -58,7 +138,7 @@
         },
         "value": {
           "type": "string",
-          "description": "The parameter value as a string. For String/Integer/Decimal/Boolean: raw value (e.g. \"HMO\", \"42\", \"true\"). For DateTime/Date/Time: CQL literal (e.g. \"@2024-01-15\"). For Interval<DateTime>: CQL literal (e.g. \"Interval[@2024-01-01T00:00:00.000Z, @2025-01-01T00:00:00.000Z)\")."
+          "description": "The parameter value as a CQL literal expression. Values are CQL System types, not FHIR types. Examples: String \"'HMO'\" (single quotes required), Integer \"42\", Decimal \"3.14\", Boolean \"true\", Date \"@2024-01-01\", DateTime \"@2024-01-01T00:00:00.000Z\", Time \"@T12:00:00\", Quantity \"5 'mg'\", Interval<Date> \"Interval[@2024-01-01, @2025-01-01)\", Interval<DateTime> \"Interval[@2024-01-01T00:00:00.000Z, @2025-01-01T00:00:00.000Z)\"."
         }
       }
     },

@@ -1,0 +1,1984 @@
+{
+  "resourceType": "PlanDefinition",
+  "id": "Heart-Transplant-Example",
+  "meta": {
+    "profile": [ "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-publishableplandefinition" ]
+  },
+  "contained": [ {
+    "resourceType": "Library",
+    "id": "effective-data-requirements",
+    "name": "EffectiveDataRequirements",
+    "status": "active",
+    "type": {
+      "coding": [ {
+        "system": "http://terminology.hl7.org/CodeSystem/library-type",
+        "code": "module-definition"
+      } ]
+    },
+    "relatedArtifact": [ {
+      "type": "depends-on",
+      "display": "FHIR model information",
+      "resource": "http://fhir.org/guides/cqf/common/Library/FHIR-ModelInfo|4.0.1"
+    }, {
+      "type": "depends-on",
+      "display": "Library CFAssertion",
+      "resource": "https://example.org/Library/HeartTransplantAssertion|0.0.1"
+    }, {
+      "type": "depends-on",
+      "display": "Library CFCommon",
+      "resource": "http://smiledigitalhealth.com/Library/CreateCaseFeature|0.0.1"
+    }, {
+      "type": "depends-on",
+      "display": "Library FHIRCommon",
+      "resource": "http://hl7.org/fhir/uv/cql/Library/FHIRCommon|2.0.0"
+    }, {
+      "type": "depends-on",
+      "display": "Library FHIRHelpers",
+      "resource": "http://hl7.org/fhir/uv/cql/Library/FHIRHelpers|4.0.1"
+    }, {
+      "type": "depends-on",
+      "display": "Library CFCommon",
+      "resource": "http://smiledigitalhealth.com/Library/CreateCaseFeature|0.0.1"
+    }, {
+      "type": "depends-on",
+      "display": "Library CFInference",
+      "resource": "https://example.org/Library/HeartTransplantInference|0.0.1"
+    }, {
+      "type": "depends-on",
+      "display": "Library FHIRHelpers",
+      "resource": "http://hl7.org/fhir/uv/cql/Library/FHIRHelpers|4.0.1"
+    }, {
+      "type": "depends-on",
+      "display": "Library FHIRCommon",
+      "resource": "http://hl7.org/fhir/uv/cql/Library/FHIRCommon|2.0.0"
+    }, {
+      "type": "depends-on",
+      "display": "Library Concepts",
+      "resource": "https://example.org/Library/HeartTransplantConcepts|0.0.1"
+    }, {
+      "type": "depends-on",
+      "display": "Code system CPT",
+      "resource": "http://www.ama-assn.org/go/cpt"
+    } ],
+    "parameter": [ {
+      "name": "No Valvular Heart Disease",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Has Familial And Restrictive Cardiomyopathy",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Has Unresponsive To Conventional/Standard Therapies Documentation",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Has Congenital Heart Disease",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Unknown NYHA Class III Or IV Cardiac Disease",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "No NYHA Class III Or IV Cardiac Disease",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Valvular Heart Disease Unknown",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Unknown Heart Transplant",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Viral Cardiomyopathy Unknown",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Familial And Restrictive Cardiomyopathy Unknown",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "No Unresponsive To Conventional/Standard Therapies Documentation",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Has Heart Transplant",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "No Familial And Restrictive Cardiomyopathy",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Congenital Heart Disease Unknown",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "No Viral Cardiomyopathy",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "No Congenital Heart Disease",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Has NYHA Class III Or IV Cardiac Disease",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Has Viral Cardiomyopathy",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Documentation Of Response To Conventional/Standard Therapies Unknown",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "No Heart Transplant",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    }, {
+      "name": "Has Valvular Heart Disease",
+      "use": "out",
+      "min": 0,
+      "max": "1",
+      "type": "boolean"
+    } ],
+    "dataRequirement": [ {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "code" ],
+      "codeFilter": [ {
+        "path": "code"
+      } ]
+    }, {
+      "type": "Patient",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Patient" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Procedure",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Procedure" ],
+      "mustSupport": [ "code" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Procedure",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Procedure" ],
+      "mustSupport": [ "code" ]
+    }, {
+      "type": "Procedure",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Procedure" ],
+      "mustSupport": [ "code" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    }, {
+      "type": "Observation",
+      "profile": [ "http://hl7.org/fhir/StructureDefinition/Observation" ],
+      "mustSupport": [ "value" ]
+    } ]
+  } ],
+  "extension": [ {
+    "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-knowledgeCapability",
+    "valueCode": "shareable"
+  }, {
+    "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-knowledgeCapability",
+    "valueCode": "computable"
+  }, {
+    "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-knowledgeCapability",
+    "valueCode": "executable"
+  }, {
+    "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-knowledgeCapability",
+    "valueCode": "publishable"
+  }, {
+    "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-knowledgeRepresentationLevel",
+    "valueCode": "structured"
+  }, {
+    "url": "http://hl7.org/fhir/us/cqfmeasures/StructureDefinition/cqfm-softwaresystem",
+    "valueReference": {
+      "reference": "Device/cqf-tooling"
+    }
+  }, {
+    "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-questionnaire-generate",
+    "valueBoolean": true
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-directReferenceCode",
+    "valueCoding": {
+      "system": "http://www.ama-assn.org/go/cpt",
+      "code": "33945"
+    }
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "ValvHrtDis Assertion Coding"
+    }, {
+      "url": "statement",
+      "valueString": "// Valvular Heart Disease\ndefine \"ValvHrtDis Assertion Coding\":\n  CFCommon.\"ToAssertionConcept\"('Heart-Transplant-PAA-Codes', 'ValvHrtDis-PAA', 'Valvular Heart Disease')"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 0
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "ValvHrtDis Assertion Observation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"ValvHrtDis Assertion Observation\":\n  CFCommon.\"PolicyAssertions\"(\"ValvHrtDis Assertion Coding\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 1
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Valvular Heart Disease Obs"
+    }, {
+      "url": "statement",
+      "valueString": "// Valvular Heart Disease\ndefine \"Valvular Heart Disease Obs\":\n  [Observation] o \n    where o.value = 'valvular heart disease'"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 2
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Valvular Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "// or o.value = true\n\ndefine \"Valvular Heart Disease\":\n  exists(\"Valvular Heart Disease Obs\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 3
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Qualifying Valvular Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "// Valvular Heart Disease\ndefine \"Qualifying Valvular Heart Disease\":\n  if not CFAssertion.\"ValvHrtDis Assertion Observation\" is null \n    then CFAssertion.\"ValvHrtDis Assertion Observation\"\n  else\n    CFCommon.CaseFeatureObservation(\n      CFAssertion.\"ValvHrtDis Assertion Coding\",\n      CFInference.\"Valvular Heart Disease\",\n      'https://example.org/StructureDefinition/ValvHrtDis-CF-Definition',\n      (CFInference.\"Valvular Heart Disease Obs\").mostRecent(),\n      ''\n    )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 4
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Qualifying Valvular Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Qualifying Valvular Heart Disease\": \n  \"Qualifying Valvular Heart Disease\".value.value as System.Boolean"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 5
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "No Valvular Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"No Valvular Heart Disease\":\n  IsFalse(\"Has Qualifying Valvular Heart Disease\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 6
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "FamRestCrdMyo Assertion Coding"
+    }, {
+      "url": "statement",
+      "valueString": "// Familial And Restrictive Cardiomyopathy\ndefine \"FamRestCrdMyo Assertion Coding\":\n  CFCommon.\"ToAssertionConcept\"('Heart-Transplant-PAA-Codes', 'FamRestCrdMyo-PAA', 'Familial and Restrictive Cardiomyopathy')"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 7
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "FamRestCrdMyo Assertion Observation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"FamRestCrdMyo Assertion Observation\":\n  CFCommon.\"PolicyAssertions\"(\"FamRestCrdMyo Assertion Coding\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 8
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Familial And Restrictive Cardiomyopathy Obs"
+    }, {
+      "url": "statement",
+      "valueString": "// Familial And Restrictive Cardiomyopathy\ndefine \"Familial And Restrictive Cardiomyopathy Obs\":\n  [Observation] o \n    where o.value = 'familial and restrictive cardiomyopathy'"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 9
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Familial And Restrictive Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "// or o.value = true\n\ndefine \"Familial And Restrictive Cardiomyopathy\": \n  exists(\"Familial And Restrictive Cardiomyopathy Obs\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 10
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Qualifying Familial And Restrictive Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "// Familial And Restrictive Cardiomyopathy\ndefine \"Qualifying Familial And Restrictive Cardiomyopathy\":\n  if not CFAssertion.\"FamRestCrdMyo Assertion Observation\" is null \n    then CFAssertion.\"FamRestCrdMyo Assertion Observation\"\n  else\n    CFCommon.CaseFeatureObservation(\n      CFAssertion.\"FamRestCrdMyo Assertion Coding\",\n      CFInference.\"Familial And Restrictive Cardiomyopathy\",\n      'https://example.org/StructureDefinition/FamRestCrdMyo-CF-Definition',\n      (CFInference.\"Familial And Restrictive Cardiomyopathy Obs\").mostRecent(),\n      ''\n    )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 11
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Qualifying Familial And Restrictive Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Qualifying Familial And Restrictive Cardiomyopathy\": \n  \"Qualifying Familial And Restrictive Cardiomyopathy\".value.value as System.Boolean"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 12
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Familial And Restrictive Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Familial And Restrictive Cardiomyopathy\": \n  IsTrue(\"Has Qualifying Familial And Restrictive Cardiomyopathy\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 13
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "ConventionalOrStandardTherapyUnresponsive Assertion Coding"
+    }, {
+      "url": "statement",
+      "valueString": "// Conventional Or Standard Therapy Unresponsive\ndefine \"ConventionalOrStandardTherapyUnresponsive Assertion Coding\":\n  CFCommon.\"ToAssertionConcept\"('Heart-Transplant-PAA-Codes', 'ConventionalOrStandardTherapyUnresponsive-PAA', 'Unresponsive to conventional/standard therapy documented')"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 14
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "ConventionalOrStandardTherapyUnresponsive Assertion Observation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"ConventionalOrStandardTherapyUnresponsive Assertion Observation\":\n  CFCommon.\"PolicyAssertions\"(\"ConventionalOrStandardTherapyUnresponsive Assertion Coding\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 15
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Unresponsive To Conventional/Standard Therapies Documented"
+    }, {
+      "url": "statement",
+      "valueString": "// Documentation Of Being Unresponsive To Conventional/Standard Therapies\ndefine \"Unresponsive To Conventional/Standard Therapies Documented\":\n  [Observation] o \n    where o.value = 'documentation of being unresponsive to conventional or standard therapy'"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 16
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Documentation Of Being Unresponsive To Conventional/Standard Therapies"
+    }, {
+      "url": "statement",
+      "valueString": "// or o.value = true\n\ndefine \"Documentation Of Being Unresponsive To Conventional/Standard Therapies\":\n  exists(\"Unresponsive To Conventional/Standard Therapies Documented\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 17
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Qualifying Documentation Of Being Unresponsive To Conventional/Standard Therapies"
+    }, {
+      "url": "statement",
+      "valueString": "// Documentation Of Being Unresponsive To Conventional/Standard Therapies\ndefine \"Qualifying Documentation Of Being Unresponsive To Conventional/Standard Therapies\":\n  if not CFAssertion.\"ConventionalOrStandardTherapyUnresponsive Assertion Observation\" is null \n    then CFAssertion.\"ConventionalOrStandardTherapyUnresponsive Assertion Observation\"\n  else\n    CFCommon.CaseFeatureObservation(\n      CFAssertion.\"ConventionalOrStandardTherapyUnresponsive Assertion Coding\",\n      CFInference.\"Documentation Of Being Unresponsive To Conventional/Standard Therapies\",\n      'https://example.org/StructureDefinition/ConventionalOrStandardTherapyUnresponsive-CF-Definition',\n      (CFInference.\"Unresponsive To Conventional/Standard Therapies Documented\").mostRecent(),\n      ''\n    )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 18
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Qualifying Documentation Of Being Unresponsive To Conventional/Standard Therapies"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Qualifying Documentation Of Being Unresponsive To Conventional/Standard Therapies\": \n  \"Qualifying Documentation Of Being Unresponsive To Conventional/Standard Therapies\".value.value as System.Boolean"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 19
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Unresponsive To Conventional/Standard Therapies Documentation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Unresponsive To Conventional/Standard Therapies Documentation\":\n  IsTrue(\"Has Qualifying Documentation Of Being Unresponsive To Conventional/Standard Therapies\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 20
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "CongHrtDis Assertion Coding"
+    }, {
+      "url": "statement",
+      "valueString": "// Congenital Heart Disease\ndefine \"CongHrtDis Assertion Coding\":\n  CFCommon.\"ToAssertionConcept\"('Heart-Transplant-PAA-Codes', 'CongHrtDis-PAA', 'Congenital Heart Disease')"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 21
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "CongHrtDis Assertion Observation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"CongHrtDis Assertion Observation\":\n  CFCommon.\"PolicyAssertions\"(\"CongHrtDis Assertion Coding\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 22
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Congenital Heart Disease Obs"
+    }, {
+      "url": "statement",
+      "valueString": "// Congenital Heart Disease\ndefine \"Congenital Heart Disease Obs\":\n  [Observation] o \n    where o.value = 'congenital heart disease'"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 23
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Congenital Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "// or o.value = true\n\ndefine \"Congenital Heart Disease\": \n  exists(\"Congenital Heart Disease Obs\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 24
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Qualifying Congenital Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "// Congenital Heart Disease\ndefine \"Qualifying Congenital Heart Disease\":\n  if not CFAssertion.\"CongHrtDis Assertion Observation\" is null \n    then CFAssertion.\"CongHrtDis Assertion Observation\"\n  else\n    CFCommon.CaseFeatureObservation(\n      CFAssertion.\"CongHrtDis Assertion Coding\",\n      CFInference.\"Congenital Heart Disease\",\n      'https://example.org/StructureDefinition/CongHrtDis-CF-Definition',\n      (CFInference.\"Congenital Heart Disease Obs\").mostRecent(),\n      ''\n    )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 25
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Qualifying Congenital Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Qualifying Congenital Heart Disease\": \n  \"Qualifying Congenital Heart Disease\".value.value as System.Boolean"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 26
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Congenital Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Congenital Heart Disease\": \n  IsTrue(\"Has Qualifying Congenital Heart Disease\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 27
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "NYHACardDisClassIV Assertion Coding"
+    }, {
+      "url": "statement",
+      "valueString": "// NYHA Class IV Cardiac Disease\ndefine \"NYHACardDisClassIV Assertion Coding\":\n  CFCommon.\"ToAssertionConcept\"('Heart-Transplant-PAA-Codes', 'NYHACardDisClassIV-PAA', 'New York Heart Association (NYHA) Class IV Cardiac Disease')"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 28
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "NYHACardDisClassIV Assertion Observation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"NYHACardDisClassIV Assertion Observation\":\n  CFCommon.\"PolicyAssertions\"(\"NYHACardDisClassIV Assertion Coding\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 29
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "NYHA Class IV Cardiac Disease Obs"
+    }, {
+      "url": "statement",
+      "valueString": "// NYHA Class IV Cardiac Disease\ndefine \"NYHA Class IV Cardiac Disease Obs\":\n  ([Observation] o \n    where o.value = 'New York Heart Association Class IV Cardiac Disease'\n      // or o.value = true\n  )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 30
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "NYHA Class IV Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"NYHA Class IV Cardiac Disease\": \n  exists(\"NYHA Class IV Cardiac Disease Obs\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 31
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Qualifying NYHA Class IV Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "// NYHA Class III Cardiac Disease\ndefine \"Qualifying NYHA Class IV Cardiac Disease\": \n  if not CFAssertion.\"NYHACardDisClassIV Assertion Observation\" is null \n    then CFAssertion.\"NYHACardDisClassIV Assertion Observation\"\n  else\n    CFCommon.CaseFeatureObservation(\n      CFAssertion.\"NYHACardDisClassIV Assertion Coding\",\n      CFInference.\"NYHA Class IV Cardiac Disease\",\n      'https://example.org/StructureDefinition/NYHACardDisClassIV-CF-Definition',\n      (CFInference.\"NYHA Class IV Cardiac Disease Obs\").mostRecent(),\n      ''\n    )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 32
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Qualifying NYHA Class IV Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Qualifying NYHA Class IV Cardiac Disease\":\n  \"Qualifying NYHA Class IV Cardiac Disease\".value.value as System.Boolean"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 33
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "NYHACardDisClassIII Assertion Coding"
+    }, {
+      "url": "statement",
+      "valueString": "// NYHA Class III Cardiac Disease\ndefine \"NYHACardDisClassIII Assertion Coding\":\n  CFCommon.\"ToAssertionConcept\"('Heart-Transplant-PAA-Codes', 'NYHACardDisClassIII-PAA', 'New York Heart Association (NYHA) Class III Cardiac Disease')"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 34
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "NYHACardDisClassIII Assertion Observation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"NYHACardDisClassIII Assertion Observation\":\n  CFCommon.\"PolicyAssertions\"(\"NYHACardDisClassIII Assertion Coding\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 35
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "NYHA Class III Cardiac Disease Obs"
+    }, {
+      "url": "statement",
+      "valueString": "// NYHA Class III or IV Cardiac Disease\ndefine \"NYHA Class III Cardiac Disease Obs\":\n  ([Observation] o \n    where o.value = 'New York Heart Association Class III Cardiac Disease'\n      // or o.value = true\n  )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 36
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "NYHA Class III Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"NYHA Class III Cardiac Disease\": \n  exists(\"NYHA Class III Cardiac Disease Obs\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 37
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Qualifying NYHA Class III Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "// NYHA Class III Cardiac Disease\ndefine \"Qualifying NYHA Class III Cardiac Disease\": \n  if not CFAssertion.\"NYHACardDisClassIII Assertion Observation\" is null \n    then CFAssertion.\"NYHACardDisClassIII Assertion Observation\"\n  else\n    CFCommon.CaseFeatureObservation(\n      CFAssertion.\"NYHACardDisClassIII Assertion Coding\",\n      CFInference.\"NYHA Class III Cardiac Disease\",\n      'https://example.org/StructureDefinition/NYHACardDisClassIII-CF-Definition',\n      (CFInference.\"NYHA Class III Cardiac Disease Obs\").mostRecent(),\n      ''\n    )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 38
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Qualifying NYHA Class III Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Qualifying NYHA Class III Cardiac Disease\":\n  \"Qualifying NYHA Class III Cardiac Disease\".value.value as System.Boolean"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 39
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "NYHA Class III Or IV Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "// NYHA Class III Or IV Cardiac Disease\ndefine \"NYHA Class III Or IV Cardiac Disease\": \n  \"Has Qualifying NYHA Class IV Cardiac Disease\"\n    or \"Has Qualifying NYHA Class III Cardiac Disease\""
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 40
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Unknown NYHA Class III Or IV Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Unknown NYHA Class III Or IV Cardiac Disease\": \n  IsNull(\"NYHA Class III Or IV Cardiac Disease\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 41
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "No NYHA Class III Or IV Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"No NYHA Class III Or IV Cardiac Disease\":\n  IsFalse(\"NYHA Class III Or IV Cardiac Disease\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 42
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Valvular Heart Disease Unknown"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Valvular Heart Disease Unknown\":\n  IsNull(\"Has Qualifying Valvular Heart Disease\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 43
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "HeartTransplant Assertion Coding"
+    }, {
+      "url": "statement",
+      "valueString": "// Heart Transplant\ndefine \"HeartTransplant Assertion Coding\":\n  CFCommon.\"ToAssertionConcept\"('Heart-Transplant-PAA-Codes', 'HeartTransplant-PAA', 'Procedure Code 33945: Heart transplant, with or without recipient cardiectomy')"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 44
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "HeartTransplant Assertion Observation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"HeartTransplant Assertion Observation\":\n  CFCommon.\"PolicyAssertions\"(\"HeartTransplant Assertion Coding\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 45
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Heart Transplant Proc"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Heart Transplant Proc\":\n  ([Procedure]) proc\n    where proc.code ~ Concepts.\"Heart transplant, with or without recipient cardiectomy\""
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 46
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Heart Transplant"
+    }, {
+      "url": "statement",
+      "valueString": "// Heart Transplant\ndefine \"Heart Transplant\":\n  exists(\n    \"Heart Transplant Proc\" \n  )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 47
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Qualifying Heart Transplant"
+    }, {
+      "url": "statement",
+      "valueString": "// Heart Transplant\ndefine \"Qualifying Heart Transplant\":\n  if not CFAssertion.\"HeartTransplant Assertion Observation\" is null \n    then CFAssertion.\"HeartTransplant Assertion Observation\"\n  else\n    CFCommon.CaseFeatureObservation(\n      CFAssertion.\"HeartTransplant Assertion Coding\",\n      CFInference.\"Heart Transplant\",\n      'https://example.org/StructureDefinition/HeartTransplant-CF-Definition',\n      (CFInference.\"Heart Transplant Proc\").mostRecent(),\n      ''\n    )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 48
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Qualifying Heart Transplant"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Qualifying Heart Transplant\":\n  \"Qualifying Heart Transplant\".value.value as System.Boolean"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 49
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Unknown Heart Transplant"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Unknown Heart Transplant\": \n  IsNull(\"Has Qualifying Heart Transplant\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 50
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "ViralCardiomyopathy Assertion Coding"
+    }, {
+      "url": "statement",
+      "valueString": "// Viral Cardiomyopathy\ndefine \"ViralCardiomyopathy Assertion Coding\":\n  CFCommon.\"ToAssertionConcept\"('Heart-Transplant-PAA-Codes', 'ViralCardiomyopathy-PAA', 'Viral Cardiomyopathy')"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 51
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantAssertion"
+    }, {
+      "url": "name",
+      "valueString": "ViralCardiomyopathy Assertion Observation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"ViralCardiomyopathy Assertion Observation\":\n  CFCommon.\"PolicyAssertions\"(\"ViralCardiomyopathy Assertion Coding\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 52
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Viral Cardiomyopathy Obs"
+    }, {
+      "url": "statement",
+      "valueString": "// Viral Cardiomyopathy\ndefine \"Viral Cardiomyopathy Obs\":\n  [Observation] o \n    where o.value = 'viral cardiomyopathy'"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 53
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "HeartTransplantInference"
+    }, {
+      "url": "name",
+      "valueString": "Viral Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "// or o.value = true\n\ndefine \"Viral Cardiomyopathy\": \n  exists(\"Viral Cardiomyopathy Obs\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 54
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Qualifying Viral Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "// Viral Cardiomyopathy\ndefine \"Qualifying Viral Cardiomyopathy\":\n  if not CFAssertion.\"ViralCardiomyopathy Assertion Observation\" is null \n    then CFAssertion.\"ViralCardiomyopathy Assertion Observation\"\n  else\n    CFCommon.CaseFeatureObservation(\n      CFAssertion.\"ViralCardiomyopathy Assertion Coding\",\n      CFInference.\"Viral Cardiomyopathy\",\n      'https://example.org/StructureDefinition/ViralCardiomyopathy-CF-Definition',\n      (CFInference.\"Viral Cardiomyopathy Obs\").mostRecent(),\n      ''\n    )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 55
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Qualifying Viral Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Qualifying Viral Cardiomyopathy\": \n  \"Qualifying Viral Cardiomyopathy\".value.value as System.Boolean"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 56
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Viral Cardiomyopathy Unknown"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Viral Cardiomyopathy Unknown\": \n  IsNull(\"Has Qualifying Viral Cardiomyopathy\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 57
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Familial And Restrictive Cardiomyopathy Unknown"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Familial And Restrictive Cardiomyopathy Unknown\": \n  IsNull(\"Has Qualifying Familial And Restrictive Cardiomyopathy\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 58
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "No Unresponsive To Conventional/Standard Therapies Documentation"
+    }, {
+      "url": "statement",
+      "valueString": "define \"No Unresponsive To Conventional/Standard Therapies Documentation\":\n  IsFalse(\"Has Qualifying Documentation Of Being Unresponsive To Conventional/Standard Therapies\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 59
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Heart Transplant"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Heart Transplant\":\n  IsTrue(\"Has Qualifying Heart Transplant\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 60
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "No Familial And Restrictive Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "define \"No Familial And Restrictive Cardiomyopathy\": \n  IsFalse(\"Has Qualifying Familial And Restrictive Cardiomyopathy\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 61
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Congenital Heart Disease Unknown"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Congenital Heart Disease Unknown\": \n  IsNull(\"Has Qualifying Congenital Heart Disease\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 62
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "No Viral Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "define \"No Viral Cardiomyopathy\": \n  IsFalse(\"Has Qualifying Viral Cardiomyopathy\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 63
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "No Congenital Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"No Congenital Heart Disease\": \n  IsFalse(\"Has Qualifying Congenital Heart Disease\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 64
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has NYHA Class III Or IV Cardiac Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has NYHA Class III Or IV Cardiac Disease\":\n  IsTrue(\"NYHA Class III Or IV Cardiac Disease\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 65
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Viral Cardiomyopathy"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Viral Cardiomyopathy\": \n  IsTrue(\"Has Qualifying Viral Cardiomyopathy\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 66
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Documentation Of Response To Conventional/Standard Therapies Unknown"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Documentation Of Response To Conventional/Standard Therapies Unknown\":\n  IsNull(\"Has Qualifying Documentation Of Being Unresponsive To Conventional/Standard Therapies\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 67
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "No Heart Transplant"
+    }, {
+      "url": "statement",
+      "valueString": "define \"No Heart Transplant\":\n  IsFalse(\"Has Qualifying Heart Transplant\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 68
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "PolicyCaseFeatures"
+    }, {
+      "url": "name",
+      "valueString": "Has Valvular Heart Disease"
+    }, {
+      "url": "statement",
+      "valueString": "define \"Has Valvular Heart Disease\":\n  IsTrue(\"Has Qualifying Valvular Heart Disease\")"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 69
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "CreateCaseFeature"
+    }, {
+      "url": "name",
+      "valueString": "PolicyAssertions"
+    }, {
+      "url": "statement",
+      "valueString": "define function \"PolicyAssertions\"(\n  code FHIR.CodeableConcept\n):\n  (\n    [Observation: FHIRHelpers.ToCode(singleton from code.coding)] \n  ).mostRecent()"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 70
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "FHIRCommon"
+    }, {
+      "url": "name",
+      "valueString": "mostRecent"
+    }, {
+      "url": "statement",
+      "valueString": "/*\n@description: Returns the most recent Observation by issued\n*/\ndefine fluent function mostRecent(observations List<FHIR.Observation>):\n  Last(\n    observations O\n      sort by issued.value\n  )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 71
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "FHIRHelpers"
+    }, {
+      "url": "name",
+      "valueString": "ToCode"
+    }, {
+      "url": "statement",
+      "valueString": "/*\n@description: Converts the given FHIR [Coding](https://hl7.org/fhir/datatypes.html#Coding) value to a CQL Code.\n*/\ndefine function ToCode(coding FHIR.Coding):\n    if coding is null then\n        null\n    else\n        System.Code {\n          code: coding.code.value,\n          system: coding.system.value,\n          version: coding.version.value,\n          display: coding.display.value\n        }"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 72
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "CreateCaseFeature"
+    }, {
+      "url": "name",
+      "valueString": "ToAssertionConcept"
+    }, {
+      "url": "statement",
+      "valueString": "define function \"ToAssertionConcept\"( \n  string System.String,\n  cd System.String,\n  disp System.String\n):\n  FHIR.CodeableConcept {\n    coding: {\n        Coding {\n            system: uri { value: 'https://example.org/CodeSystem/' + string },\n            code: code { value: cd },\n            display: string { value: disp }\n        }\n    }\n  }"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 73
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "CreateCaseFeature"
+    }, {
+      "url": "name",
+      "valueString": "CaseFeatureObservation"
+    }, {
+      "url": "statement",
+      "valueString": "define function CaseFeatureObservation( code FHIR.CodeableConcept, value System.Boolean, profile System.String, evidences Choice<FHIR.Patient,FHIR.Condition,FHIR.Observation,FHIR.Procedure,FHIR.Coverage,FHIR.Encounter,FHIR.Organization,FHIR.DeviceRequest,FHIR.MedicationRequest,FHIR.MedicationAdministration,FHIR.AllergyIntolerance,FHIR.ServiceRequest>, evidenceText System.String):\n  if evidences is null then\n    CaseFeatureObservation(code, value, Now(), profile, null as List<FHIR.Observation>, evidenceText)\n  else \n    CaseFeatureObservation(code, value, Now(), profile, {evidences}, evidenceText)"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 74
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "CreateCaseFeature"
+    }, {
+      "url": "name",
+      "valueString": "CaseFeatureObservation"
+    }, {
+      "url": "statement",
+      "valueString": "define function CaseFeatureObservation(\n    code FHIR.CodeableConcept,\n    value System.Boolean,\n    effective System.DateTime,\n    profile System.String, \n    evidences List<Choice<FHIR.Patient,FHIR.Condition,FHIR.Observation,FHIR.Procedure,FHIR.Coverage,FHIR.Encounter,FHIR.Organization,FHIR.DeviceRequest,FHIR.MedicationRequest,FHIR.MedicationAdministration,FHIR.AllergyIntolerance,FHIR.ServiceRequest>>,\n    evidenceText System.String\n):\n  if code is null or value is null \n    then null as Observation\n  else\n    if evidences is null \n      then Observation {\n        id: id { value: 'cf-assert-' + code.coding[0].code},\n        meta: Meta { profile: { canonical { value: profile } } },\n        extension: { \n            Extension { \n              url: url { value: 'http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-instantiatesCaseFeature' }, \n              value: uri { value: profile } \n              } \n        },\n        code: code,\n        effective: dateTime { value: Coalesce(effective, Now()) },\n        issued: instant { value: Now()},\n        subject: ReferenceTo(Patient),\n        status: ObservationStatus { value: 'preliminary' }, // should this be preliminary??\n        value: boolean { value: value }\n      }\n  else\n    Observation {\n        id: id { value: 'cf-' + First(evidences).id },\n        meta: Meta { profile: {canonical { value: profile } } },\n        extension: { \n          Extension {\n            url: url { value: 'http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-instantiatesCaseFeature' }, \n            value: uri { value: profile }\n            }\n        },\n        // contained: {\n        //   CreateProvenence( evidences, evidenceText )\n        // },\n        code: code,\n        effective: dateTime { value: Coalesce(effective, Now() ) },\n        issued: instant { value: Now() },\n        subject: ReferenceTo(Patient),\n        status: ObservationStatus { value: 'preliminary' }, // should this be preliminary\n        value: boolean { value: value }\n    }"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 75
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "FHIRHelpers"
+    }, {
+      "url": "name",
+      "valueString": "ToString"
+    }, {
+      "url": "statement",
+      "valueString": "define function ToString(value string): value.value"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 76
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "CreateCaseFeature"
+    }, {
+      "url": "name",
+      "valueString": "ReferenceTo"
+    }, {
+      "url": "statement",
+      "valueString": "/* CaseFeature Functions */\n/* IMPORTANT NOTE: This was copied from dtr-content-r4 - may need edits */\n\ndefine function ReferenceTo(resource Choice<FHIR.Patient,FHIR.Condition,FHIR.Observation,FHIR.Procedure,FHIR.Coverage,FHIR.Encounter,FHIR.Organization,FHIR.DeviceRequest,FHIR.MedicationRequest,FHIR.MedicationAdministration,FHIR.AllergyIntolerance,FHIR.ServiceRequest>):\n  Reference { reference: string { value: resource.typeof() + '/' + resource.id } }"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 77
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "CreateCaseFeature"
+    }, {
+      "url": "name",
+      "valueString": "typeof"
+    }, {
+      "url": "statement",
+      "valueString": "// TODO: flesh out other types of resources\ndefine fluent function typeof(resource Choice<FHIR.Patient,FHIR.Condition,FHIR.Observation,FHIR.Procedure,FHIR.Coverage,FHIR.Encounter,FHIR.Organization,FHIR.DeviceRequest,FHIR.MedicationRequest,FHIR.MedicationAdministration,FHIR.AllergyIntolerance,FHIR.ServiceRequest>): \n  case\n    when resource is null then\n      // Message(null, true, 'FHIRCommon.typeof.UnknownFHIResource', 'Error', 'Unknown resource type: resource is null')\n      'Resource type not found: resource is null'\n    when resource is Patient then\n      'Patient'\n    when resource is Condition then  \n      'Condition'\n    when resource is Observation then  \n      'Observation'\n    when resource is Procedure then  \n      'Procedure'\n    when resource is Coverage then  \n      'Coverage'\n    when resource is Encounter then  \n      'Encounter'\n    when resource is Organization then  \n      'Organization'\n    when resource is DeviceRequest then  \n      'DeviceRequest'\n    when resource is MedicationRequest then  \n      'MedicationRequest'\n    when resource is MedicationAdministration then\n      'MedicationAdministration'\n    when resource is AllergyIntolerance then \n      'AllergyIntolerance'\n    else\n      // Message(null, true, 'FHIRCommon.typeof.UnknownFHIResource', 'Error', 'Unknown resource type: ' + resource.id)\n      'Resource type not found for:' + resource.id \n  end"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 78
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "FHIRHelpers"
+    }, {
+      "url": "name",
+      "valueString": "ToConcept"
+    }, {
+      "url": "statement",
+      "valueString": "/*\n@description: Converts the given FHIR [CodeableConcept](https://hl7.org/fhir/datatypes.html#CodeableConcept) value to a CQL Concept.\n*/\ndefine function ToConcept(concept FHIR.CodeableConcept):\n    if concept is null then\n        null\n    else\n        System.Concept {\n            codes: concept.coding C return ToCode(C),\n            display: concept.text.value\n        }"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 79
+    } ]
+  }, {
+    "url": "http://hl7.org/fhir/StructureDefinition/cqf-logicDefinition",
+    "extension": [ {
+      "url": "libraryName",
+      "valueString": "FHIRCommon"
+    }, {
+      "url": "name",
+      "valueString": "mostRecent"
+    }, {
+      "url": "statement",
+      "valueString": "/*\n@description: Returns the most recent Procedure by the start of performed.toInterval()\n*/\ndefine fluent function mostRecent(procedures List<FHIR.Procedure>):\n  Last(\n    procedures P\n      sort by start of performed.toInterval()\n  )"
+    }, {
+      "url": "displaySequence",
+      "valueInteger": 80
+    } ]
+  }, {
+    "id": "effective-data-requirements",
+    "url": "http://hl7.org/fhir/uv/crmi/StructureDefinition/crmi-effectiveDataRequirements",
+    "valueCanonical": "#effective-data-requirements"
+  } ],
+  "url": "https://example.org/PlanDefinition/Heart-Transplant-Example",
+  "identifier": [ {
+    "use": "official",
+    "value": "Heart-Transplant-Example"
+  } ],
+  "version": "1.0.0",
+  "status": "draft",
+  "experimental": true,
+  "date": "2026-05-21T16:21:48-04:00",
+  "publisher": "Smile Digital Health",
+  "useContext": [ {
+    "code": {
+      "system": "http://terminology.hl7.org/CodeSystem/usage-context-type",
+      "code": "task",
+      "display": "Workflow Task"
+    },
+    "valueCodeableConcept": {
+      "coding": [ {
+        "system": "https://example.org/CodeSystem/activity-codes",
+        "code": "HCSC.Policy",
+        "display": "Prior Auth Adjudication"
+      } ]
+    }
+  } ],
+  "jurisdiction": [ {
+    "coding": [ {
+      "system": "http://hl7.org/fhir/ValueSet/iso3166-1-3",
+      "version": "4.0.1",
+      "code": "USA",
+      "display": "United States of America"
+    } ]
+  } ],
+  "usage": "This is to be used in conjunction with a patient-facing FHIR application.",
+  "library": [ "https://example.org/Library/PolicyCaseFeatures" ],
+  "action": [ {
+    "title": "Heart Transplant",
+    "description": "Whether the individual has had a heart transplant, with or without recipient cardiectomy",
+    "input": [ {
+      "extension": [ {
+        "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-text",
+        "valueString": "Has the individual had a heart transplant?"
+      }, {
+        "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-description",
+        "valueMarkdown": "Individual has had a Heart Transplant"
+      }, {
+        "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-featureExpression",
+        "valueExpression": {
+          "language": "text/cql-identifier",
+          "expression": "Qualifying Heart Transplant",
+          "reference": "https://example.org/Library/PolicyCaseFeatures"
+        }
+      } ],
+      "type": "Observation",
+      "profile": [ "https://example.org/StructureDefinition/HeartTransplant-CF-Definition" ]
+    } ],
+    "action": [ {
+      "title": "No Heart Transplant",
+      "description": "Individual has not had a heart transplant, with or without recipient cardiectomy",
+      "condition": [ {
+        "kind": "applicability",
+        "expression": {
+          "language": "text/cql-identifier",
+          "expression": "No Heart Transplant"
+        }
+      } ],
+      "definitionCanonical": "https://example.org/PlanDefinition/PAA-Denied"
+    }, {
+      "title": "Unknown Heart Transplant",
+      "description": "Heart transplant, with or without recipient cardiectomy unknown. More information is needed",
+      "condition": [ {
+        "kind": "applicability",
+        "expression": {
+          "language": "text/cql-identifier",
+          "expression": "Unknown Heart Transplant"
+        }
+      } ],
+      "definitionCanonical": "https://example.org/PlanDefinition/PAA-Pending"
+    }, {
+      "title": "Heart Transplant",
+      "description": "Individual has had a heart transplant, with or without recipient cardiectomy",
+      "condition": [ {
+        "kind": "applicability",
+        "expression": {
+          "language": "text/cql-identifier",
+          "expression": "Has Heart Transplant"
+        }
+      } ],
+      "action": [ {
+        "title": "NYHA Class III or IV Cardiac Disease Documentation",
+        "description": "Whether the individual has documentation indicating a New York Heart Association (NYHA) class III or IV cardiac disease",
+        "input": [ {
+          "extension": [ {
+            "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-text",
+            "valueString": "NYHA Class III Cardiac Disease?"
+          }, {
+            "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-description",
+            "valueMarkdown": "Individual has documentation indicating class III cardiac disease"
+          }, {
+            "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-featureExpression",
+            "valueExpression": {
+              "language": "text/cql-identifier",
+              "expression": "Qualifying NYHA Class III Cardiac Disease",
+              "reference": "https://example.org/Library/PolicyCaseFeatures"
+            }
+          } ],
+          "type": "Observation",
+          "profile": [ "https://example.org/StructureDefinition/NYHACardDisClassIII-CF-Definition" ]
+        }, {
+          "extension": [ {
+            "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-text",
+            "valueString": "NYHA Class IV Cardiac Disease?"
+          }, {
+            "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-description",
+            "valueMarkdown": "Individual has documentation indicating class IV cardiac disease"
+          }, {
+            "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-featureExpression",
+            "valueExpression": {
+              "language": "text/cql-identifier",
+              "expression": "Qualifying NYHA Class IV Cardiac Disease",
+              "reference": "https://example.org/Library/PolicyCaseFeatures"
+            }
+          } ],
+          "type": "Observation",
+          "profile": [ "https://example.org/StructureDefinition/NYHACardDisClassIV-CF-Definition" ]
+        } ],
+        "action": [ {
+          "title": "No NYHA Class III or IV Cardiac Disease",
+          "description": "Individual does not have documentation indicating a New York Heart Association (NYHA) class III or IV cardiac disease",
+          "condition": [ {
+            "kind": "applicability",
+            "expression": {
+              "language": "text/cql-identifier",
+              "expression": "No NYHA Class III Or IV Cardiac Disease"
+            }
+          } ],
+          "definitionCanonical": "https://example.org/PlanDefinition/PAA-Denied"
+        }, {
+          "title": "Unknown NYHA Class III or IV Cardiac Disease",
+          "description": "Documentation indicating a New York Heart Association (NYHA) class III or IV cardiac disease unknown. More information is needed",
+          "condition": [ {
+            "kind": "applicability",
+            "expression": {
+              "language": "text/cql-identifier",
+              "expression": "Unknown NYHA Class III Or IV Cardiac Disease"
+            }
+          } ],
+          "definitionCanonical": "https://example.org/PlanDefinition/PAA-Pending"
+        }, {
+          "title": "NYHA Class III or IV Cardiac Disease",
+          "description": "Individual has documentation indicating a New York Heart Association (NYHA) class III or IV cardiac disease",
+          "condition": [ {
+            "kind": "applicability",
+            "expression": {
+              "language": "text/cql-identifier",
+              "expression": "Has NYHA Class III Or IV Cardiac Disease"
+            }
+          } ],
+          "action": [ {
+            "title": "Unresponsive to conventional or standard therapies documented",
+            "description": "Whether the individual has been documented as being unresponsive to conventional or standard therapy",
+            "input": [ {
+              "extension": [ {
+                "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-text",
+                "valueString": "Does the individual have documentation of being unresponsive to conventional or standard therapy?"
+              }, {
+                "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-description",
+                "valueMarkdown": "The individual has documentation of being unresponsive to conventional or standard therapy"
+              }, {
+                "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-featureExpression",
+                "valueExpression": {
+                  "language": "text/cql-identifier",
+                  "expression": "Qualifying Documentation Of Being Unresponsive To Conventional/Standard Therapies",
+                  "reference": "https://example.org/Library/PolicyCaseFeatures"
+                }
+              } ],
+              "type": "Observation",
+              "profile": [ "https://example.org/StructureDefinition/ConventionalOrStandardTherapyUnresponsive-CF-Definition" ]
+            } ],
+            "action": [ {
+              "title": "No Documentation Of Being Unresponsive To Conventional/Standard Therapies",
+              "description": "The individual does not have documentation of being unresponsive to conventional or standard therapy",
+              "condition": [ {
+                "kind": "applicability",
+                "expression": {
+                  "language": "text/cql-identifier",
+                  "expression": "No Unresponsive To Conventional/Standard Therapies Documentation"
+                }
+              } ],
+              "definitionCanonical": "https://example.org/PlanDefinition/PAA-Denied"
+            }, {
+              "title": "Unknown Documentation Of Response To Conventional/Standard Therapies",
+              "description": "Documentation of being unresponsive to conventional or standard therapy unknown. More information is needed",
+              "condition": [ {
+                "kind": "applicability",
+                "expression": {
+                  "language": "text/cql-identifier",
+                  "expression": "Documentation Of Response To Conventional/Standard Therapies Unknown"
+                }
+              } ],
+              "definitionCanonical": "https://example.org/PlanDefinition/PAA-Pending"
+            }, {
+              "title": "Documentation Of Being Unresponsive To Conventional/Standard Therapies",
+              "description": "The individual has documentation of being unresponsive to conventional or standard therapy",
+              "condition": [ {
+                "kind": "applicability",
+                "expression": {
+                  "language": "text/cql-identifier",
+                  "expression": "Has Unresponsive To Conventional/Standard Therapies Documentation"
+                }
+              } ],
+              "action": [ {
+                "title": "Congenital Heart Disease",
+                "description": "Whether the individual has congenital heart disease",
+                "input": [ {
+                  "extension": [ {
+                    "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-text",
+                    "valueString": "Does the individual have congenital heart disease?"
+                  }, {
+                    "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-description",
+                    "valueMarkdown": "The individual has congenital heart disease"
+                  }, {
+                    "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-featureExpression",
+                    "valueExpression": {
+                      "language": "text/cql-identifier",
+                      "expression": "Qualifying Congenital Heart Disease",
+                      "reference": "https://example.org/Library/PolicyCaseFeatures"
+                    }
+                  } ],
+                  "type": "Observation",
+                  "profile": [ "https://example.org/StructureDefinition/CongHrtDis-CF-Definition" ]
+                } ],
+                "action": [ {
+                  "title": "Unknown Congenital Heart Disease",
+                  "description": "Congenital heart disease unknown. More information is needed",
+                  "condition": [ {
+                    "kind": "applicability",
+                    "expression": {
+                      "language": "text/cql-identifier",
+                      "expression": "Congenital Heart Disease Unknown"
+                    }
+                  } ],
+                  "definitionCanonical": "https://example.org/PlanDefinition/PAA-Pending"
+                }, {
+                  "title": "Congenital Heart Disease",
+                  "description": "The individual has congenital heart disease",
+                  "condition": [ {
+                    "kind": "applicability",
+                    "expression": {
+                      "language": "text/cql-identifier",
+                      "expression": "Has Congenital Heart Disease"
+                    }
+                  } ],
+                  "definitionCanonical": "https://example.org/PlanDefinition/PAA-Approved"
+                }, {
+                  "title": "No Congenital Heart Disease",
+                  "description": "The individual does not have congenital heart disease",
+                  "condition": [ {
+                    "kind": "applicability",
+                    "expression": {
+                      "language": "text/cql-identifier",
+                      "expression": "No Congenital Heart Disease"
+                    }
+                  } ],
+                  "action": [ {
+                    "title": "Valvular Heart Disease",
+                    "description": "Whether the individual has valvular heart disease",
+                    "input": [ {
+                      "extension": [ {
+                        "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-text",
+                        "valueString": "Does the individual have valvular heart disease?"
+                      }, {
+                        "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-description",
+                        "valueMarkdown": "The individual has valvular heart disease"
+                      }, {
+                        "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-featureExpression",
+                        "valueExpression": {
+                          "language": "text/cql-identifier",
+                          "expression": "Qualifying Valvular Heart Disease",
+                          "reference": "https://example.org/Library/PolicyCaseFeatures"
+                        }
+                      } ],
+                      "type": "Observation",
+                      "profile": [ "https://example.org/StructureDefinition/ValvHrtDis-CF-Definition" ]
+                    } ],
+                    "action": [ {
+                      "title": "Valvular Heart Disease",
+                      "description": "The individual has valvular heart disease",
+                      "condition": [ {
+                        "kind": "applicability",
+                        "expression": {
+                          "language": "text/cql-identifier",
+                          "expression": "Has Valvular Heart Disease"
+                        }
+                      } ],
+                      "definitionCanonical": "https://example.org/PlanDefinition/PAA-Approved"
+                    }, {
+                      "title": "Unknown Valvular Heart Disease",
+                      "description": "Valvular heart disease unknown. More information is needed",
+                      "condition": [ {
+                        "kind": "applicability",
+                        "expression": {
+                          "language": "text/cql-identifier",
+                          "expression": "Valvular Heart Disease Unknown"
+                        }
+                      } ],
+                      "definitionCanonical": "https://example.org/PlanDefinition/PAA-Pending"
+                    }, {
+                      "title": "No Valvular Heart Disease",
+                      "description": "The individual does not have valvular heart disease",
+                      "condition": [ {
+                        "kind": "applicability",
+                        "expression": {
+                          "language": "text/cql-identifier",
+                          "expression": "No Valvular Heart Disease"
+                        }
+                      } ],
+                      "action": [ {
+                        "title": "Viral Cardiomyopathy",
+                        "description": "Whether the individual has viral cardiomyopathy",
+                        "input": [ {
+                          "extension": [ {
+                            "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-text",
+                            "valueString": "Does the individual have viral cardiomyopathy?"
+                          }, {
+                            "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-description",
+                            "valueMarkdown": "The individual has viral cardiomyopathy"
+                          }, {
+                            "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-featureExpression",
+                            "valueExpression": {
+                              "language": "text/cql-identifier",
+                              "expression": "Qualifying Viral Cardiomyopathy",
+                              "reference": "https://example.org/Library/PolicyCaseFeatures"
+                            }
+                          } ],
+                          "type": "Observation",
+                          "profile": [ "https://example.org/StructureDefinition/ViralCardiomyopathy-CF-Definition" ]
+                        } ],
+                        "action": [ {
+                          "title": "Viral Cardiomyopathy",
+                          "description": "The individual has viral cardiomyopathy",
+                          "condition": [ {
+                            "kind": "applicability",
+                            "expression": {
+                              "language": "text/cql-identifier",
+                              "expression": "Has Viral Cardiomyopathy"
+                            }
+                          } ],
+                          "definitionCanonical": "https://example.org/PlanDefinition/PAA-Approved"
+                        }, {
+                          "title": "Unknown Viral Cardiomyopathy",
+                          "description": "Viral cardiomyopathy unknown. More information is needed",
+                          "condition": [ {
+                            "kind": "applicability",
+                            "expression": {
+                              "language": "text/cql-identifier",
+                              "expression": "Viral Cardiomyopathy Unknown"
+                            }
+                          } ],
+                          "definitionCanonical": "https://example.org/PlanDefinition/PAA-Pending"
+                        }, {
+                          "title": "No Viral Cardiomyopathy",
+                          "description": "The individual does not have viral cardiomyopathy",
+                          "condition": [ {
+                            "kind": "applicability",
+                            "expression": {
+                              "language": "text/cql-identifier",
+                              "expression": "No Viral Cardiomyopathy"
+                            }
+                          } ],
+                          "action": [ {
+                            "title": "Familial And Restrictive Cardiomyopathy",
+                            "description": "Whether the individual has familial and restrictive cardiomyopathy",
+                            "input": [ {
+                              "extension": [ {
+                                "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-text",
+                                "valueString": "Does the individual have familial and restrictive cardiomyopathy?"
+                              }, {
+                                "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-input-description",
+                                "valueMarkdown": "The individual has familial and restrictive cardiomyopathy"
+                              }, {
+                                "url": "http://hl7.org/fhir/uv/cpg/StructureDefinition/cpg-featureExpression",
+                                "valueExpression": {
+                                  "language": "text/cql-identifier",
+                                  "expression": "Qualifying Familial And Restrictive Cardiomyopathy",
+                                  "reference": "https://example.org/Library/PolicyCaseFeatures"
+                                }
+                              } ],
+                              "type": "Observation",
+                              "profile": [ "https://example.org/StructureDefinition/FamRestCrdMyo-CF-Definition" ]
+                            } ],
+                            "action": [ {
+                              "title": "No Familial And Restrictive Cardiomyopathy",
+                              "description": "The individual does not have familial and restrictive cardiomyopathy",
+                              "condition": [ {
+                                "kind": "applicability",
+                                "expression": {
+                                  "language": "text/cql-identifier",
+                                  "expression": "No Familial And Restrictive Cardiomyopathy"
+                                }
+                              } ],
+                              "definitionCanonical": "https://example.org/PlanDefinition/PAA-Denied"
+                            }, {
+                              "title": "Unknown Familial And Restrictive Cardiomyopathy",
+                              "description": "Familial and restrictive cardiomyopathy unknown. More information is needed",
+                              "condition": [ {
+                                "kind": "applicability",
+                                "expression": {
+                                  "language": "text/cql-identifier",
+                                  "expression": "Familial And Restrictive Cardiomyopathy Unknown"
+                                }
+                              } ],
+                              "definitionCanonical": "https://example.org/PlanDefinition/PAA-Pending"
+                            }, {
+                              "title": "Familial And Restrictive Cardiomyopathy",
+                              "description": "The individual has familial and restrictive cardiomyopathy",
+                              "condition": [ {
+                                "kind": "applicability",
+                                "expression": {
+                                  "language": "text/cql-identifier",
+                                  "expression": "Has Familial And Restrictive Cardiomyopathy"
+                                }
+                              } ],
+                              "definitionCanonical": "https://example.org/PlanDefinition/PAA-Approved"
+                            } ]
+                          } ]
+                        } ]
+                      } ]
+                    } ]
+                  } ]
+                } ]
+              } ]
+            } ]
+          } ]
+        } ]
+      } ]
+    } ]
+  } ]
+}

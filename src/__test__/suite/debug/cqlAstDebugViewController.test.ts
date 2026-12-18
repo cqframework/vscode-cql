@@ -42,6 +42,13 @@ suite('CqlAstDebugViewController', () => {
     sandbox.restore();
   });
 
+  // activateController() disposes the extension's real controller, which unregisters
+  // cql.debug.ast.reveal-cql. Re-create a real one (sandbox already restored) so later
+  // suites see the command registered. See #206.
+  suiteTeardown(() => {
+    activateController({ subscriptions: [] } as unknown as vscode.ExtensionContext);
+  });
+
   test('activateController returns a controller instance', () => {
     const controller = activateController(context);
     expect(controller).to.be.instanceOf(CqlAstDebugViewController);
