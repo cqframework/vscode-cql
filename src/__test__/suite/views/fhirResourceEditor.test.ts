@@ -100,11 +100,25 @@ suite('FhirResourceEditorProvider', () => {
     expect(fake.panel.webview.html).to.contain('Not a supported FHIR resource');
   });
 
-  async function replaceText(doc: vscode.TextDocument, text: string) {
+  // Applies the edit, then polls until the webview HTML satisfies `until` (the
+  // provider re-renders after a 200ms debounce, plus extension-host scheduling),
+  // instead of sleeping a fixed time. Throws on timeout so the failure is explicit.
+  async function replaceText(
+    doc: vscode.TextDocument,
+    text: string,
+    panel: vscode.WebviewPanel,
+    until: (html: string) => boolean
+  ) {
     const edit = new vscode.WorkspaceEdit();
     edit.replace(doc.uri, new vscode.Range(0, 0, doc.lineCount, 0), text);
-    await vscode.workspace.applyEdit(edit);
-    await new Promise(r => setTimeout(r, 500)); // past the 200ms debounce
+    expect(await vscode.workspace.applyEdit(edit), 'applyEdit').to.equal(true);
+    const deadline = Date.now() + 8000;
+    while (!until(panel.webview.html)) {
+      if (Date.now() > deadline) {
+        throw new Error('webview HTML did not update within 8s of the edit');
+      }
+      await new Promise(r => setTimeout(r, 25));
+    }
   }
 
   async function openTemp(content: string) {
@@ -114,15 +128,20 @@ suite('FhirResourceEditorProvider', () => {
     return { dir, doc: await vscode.workspace.openTextDocument(vscode.Uri.file(file)) };
   }
 
-  test('recovers after invalid JSON becomes valid', async () => {
+  test('recovers after invalid JSON becomes valid', async function () {
+    this.timeout(15000);
     const { dir, doc } = await openTemp('{');
     const fake = createFakePanel();
     try {
       await makeProvider().resolveCustomTextEditor(doc, fake.panel, {} as vscode.CancellationToken);
       const errorPage = fake.panel.webview.html;
       expect(errorPage).to.contain('Invalid JSON');
-      await replaceText(doc, JSON.stringify({ resourceType: 'PlanDefinition', id: 'x' }));
-      expect(fake.panel.webview.html).to.not.equal(errorPage);
+      await replaceText(
+        doc,
+        JSON.stringify({ resourceType: 'PlanDefinition', id: 'x' }),
+        fake.panel,
+        html => html !== errorPage
+      );
       expect(fake.panel.webview.html).to.not.contain('Invalid JSON');
     } finally {
       fake.dispose();
@@ -130,14 +149,19 @@ suite('FhirResourceEditorProvider', () => {
     }
   });
 
-  test('re-renders when resourceType changes from unsupported to PlanDefinition', async () => {
+  test('re-renders when resourceType changes from unsupported to PlanDefinition', async function () {
+    this.timeout(15000);
     const { dir, doc } = await openTemp(JSON.stringify({ resourceType: 'Patient' }));
     const fake = createFakePanel();
     try {
       await makeProvider().resolveCustomTextEditor(doc, fake.panel, {} as vscode.CancellationToken);
       expect(fake.panel.webview.html).to.contain('Not a supported FHIR resource');
-      await replaceText(doc, JSON.stringify({ resourceType: 'PlanDefinition', id: 'x' }));
-      expect(fake.panel.webview.html).to.not.contain('Not a supported FHIR resource');
+      await replaceText(
+        doc,
+        JSON.stringify({ resourceType: 'PlanDefinition', id: 'x' }),
+        fake.panel,
+        html => !html.includes('Not a supported FHIR resource')
+      );
     } finally {
       fake.dispose();
       fs.rmSync(dir, { recursive: true, force: true });
