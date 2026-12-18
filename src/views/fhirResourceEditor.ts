@@ -7,7 +7,8 @@ import type { DefinitionResolutions, SavedLayout } from '../shared/planEditor/gr
 import { isQuestionnairePlanDef, planDefToQuestionnaire } from '../shared/planEditor/planDefToQuestionnaire';
 import { resolveQuestionnaireValueSets } from '../resolveQuestionnaireValueSets';
 import {
-  definitionIndexFor,
+  buildDefinitionIndex,
+  DefinitionIndexCache,
   definitionSearchRoot,
   lookupDefinition,
   resolvePlanDefinitionTargets,
@@ -108,9 +109,12 @@ export function safePlanDefinitionUpdateMessage(
   planDef: any,
   savedLayout?: SavedLayout,
   documentFsPath?: string,
+  definitionCache?: DefinitionIndexCache,
 ): { ok: true; message: ReturnType<typeof planDefinitionUpdateMessage> } | { ok: false; error: string } {
   try {
-    const definitions = documentFsPath ? resolvePlanDefinitionTargets(planDef, documentFsPath) : undefined;
+    const definitions = documentFsPath
+      ? resolvePlanDefinitionTargets(planDef, documentFsPath, definitionCache)
+      : undefined;
     return { ok: true, message: planDefinitionUpdateMessage(planDef, savedLayout, definitions) };
   } catch (err) {
     log.error('Failed to build PlanDefinition update message', err);
@@ -141,11 +145,42 @@ export function isValidMessage(m: unknown): m is { type: string; [key: string]: 
   }
 }
 
+/** A definition-index cache whose rebuilds are logged, so UAT can see them. */
+export function createDefinitionIndexCache(): DefinitionIndexCache {
+  return new DefinitionIndexCache(path, existsSync, buildDefinitionIndex, (dir, recursive) =>
+    log.debug(`Rebuilding definition index for ${dir} (recursive=${recursive})`),
+  );
+}
+
+/** The subset of `vscode.FileSystemWatcher` that the invalidation wiring uses. */
+export interface WatcherLike {
+  onDidCreate(listener: (uri: { fsPath: string }) => unknown): unknown;
+  onDidChange(listener: (uri: { fsPath: string }) => unknown): unknown;
+  onDidDelete(listener: (uri: { fsPath: string }) => unknown): unknown;
+}
+
+/**
+ * Invalidates the cache from file events. Creates and deletes are taken for any path because moving,
+ * copying or deleting a folder emits ONE event for the folder, not one per file, which a `*.json`
+ * glob would miss. Changes only matter for `.json` files (a folder itself doesn't "change").
+ */
+export function wireDefinitionCacheInvalidation(watcher: WatcherLike, cache: DefinitionIndexCache): void {
+  watcher.onDidCreate((uri) => cache.invalidate(uri.fsPath));
+  watcher.onDidDelete((uri) => cache.invalidate(uri.fsPath));
+  watcher.onDidChange((uri) => {
+    if (uri.fsPath.toLowerCase().endsWith('.json')) cache.invalidate(uri.fsPath);
+  });
+}
+
 export function register(context: vscode.ExtensionContext): void {
+  const definitionCache = createDefinitionIndexCache();
+  const watcher = vscode.workspace.createFileSystemWatcher('**');
+  wireDefinitionCacheInvalidation(watcher, definitionCache);
   context.subscriptions.push(
+    watcher,
     vscode.window.registerCustomEditorProvider(
       FHIR_RESOURCE_EDITOR_VIEW_TYPE,
-      new FhirResourceEditorProvider(context),
+      new FhirResourceEditorProvider(context, definitionCache),
       {
         webviewOptions: { retainContextWhenHidden: true },
       },
@@ -154,13 +189,18 @@ export function register(context: vscode.ExtensionContext): void {
 }
 
 export class FhirResourceEditorProvider implements vscode.CustomTextEditorProvider {
-  constructor(private readonly context: vscode.ExtensionContext) {}
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly definitionCache: DefinitionIndexCache = createDefinitionIndexCache(),
+  ) {}
 
   async resolveCustomTextEditor(
     document: vscode.TextDocument,
     webviewPanel: vscode.WebviewPanel,
     _token: vscode.CancellationToken,
   ): Promise<void> {
+    // Reopening the viewer always rescans once, for files the watcher can't see (e.g. outside the workspace).
+    this.definitionCache.invalidateRootFor(document.uri.fsPath);
     const uri = document.uri.toString();
     log.debug(`resolveCustomTextEditor called for ${uri}`);
 
@@ -202,7 +242,12 @@ export class FhirResourceEditorProvider implements vscode.CustomTextEditorProvid
           questionnaire: state.questionnaire,
         });
       } else if (state.kind === 'planDef') {
-        const built = safePlanDefinitionUpdateMessage(state.planDef, this.savedLayout(document), document.uri.fsPath);
+        const built = safePlanDefinitionUpdateMessage(
+          state.planDef,
+          this.savedLayout(document),
+          document.uri.fsPath,
+          this.definitionCache,
+        );
         if (built.ok) {
           webviewPanel.webview.postMessage(built.message);
         } else {
@@ -409,7 +454,7 @@ export class FhirResourceEditorProvider implements vscode.CustomTextEditorProvid
    * Not private so tests can drive it directly; the webview reaches it via `OPEN_DEFINITION`.
    */
   async openDefinition(document: vscode.TextDocument, canonical: string): Promise<void> {
-    const entry = lookupDefinition(definitionIndexFor(document.uri.fsPath), canonical);
+    const entry = lookupDefinition(this.definitionCache.get(document.uri.fsPath), canonical);
     if (!entry) {
       const { dir } = definitionSearchRoot(document.uri.fsPath);
       const message = `${canonical} was not found in ${vscode.workspace.asRelativePath(vscode.Uri.file(dir))}`;

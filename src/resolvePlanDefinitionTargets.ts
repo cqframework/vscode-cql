@@ -104,16 +104,91 @@ export function definitionIndexFor(documentFsPath: string): DefinitionIndex {
   return buildDefinitionIndex(dir, recursive)
 }
 
+/**
+ * Caches definition indexes per search root (ADR-0002). Callers invalidate it from file-system events
+ * so edits to a PlanDefinition do not rescan the IG every time.
+ *
+ * Invalidation, for a changed path C and a cached root R (all compared after `p.resolve`, and
+ * case-insensitively on win32), on a path-segment boundary:
+ * - recursive R: dropped when C is R or anywhere under R;
+ * - non-recursive R: dropped when C is a direct child of R;
+ * - any R: dropped when R is C or lies under C (a folder delete emits one event for the folder).
+ *
+ * | Platform             | Root R                | C                           | Dropped?                     |
+ * | -------------------- | --------------------- | --------------------------- | ---------------------------- |
+ * | posix                | /ig/input/resources   | /ig/input/resources/a/b.json | yes (recursive)             |
+ * | posix                | /ig/input/resources   | /ig/input/resources2/x.json  | no (not a segment boundary) |
+ * | win32 backslash      | C:\ig\input\resources | C:\ig\input                 | yes (ancestor of R)         |
+ * | win32 forward slash  | C:/ig/input/resources | c:/IG/input/resources/x.json | yes (case-insensitive)      |
+ */
+export class DefinitionIndexCache {
+  private readonly entries = new Map<string, { key: string; recursive: boolean; index: DefinitionIndex }>()
+  private readonly caseInsensitive: boolean
+
+  constructor(
+    private readonly p: path.PlatformPath = path,
+    private readonly exists: (f: string) => boolean = fs.existsSync,
+    private readonly builder: (dir: string, recursive: boolean) => DefinitionIndex = buildDefinitionIndex,
+    private readonly onBuild: (dir: string, recursive: boolean) => void = () => {},
+  ) {
+    this.caseInsensitive = p.sep === '\\'
+  }
+
+  private norm(f: string): string {
+    const r = this.p.resolve(f)
+    return this.caseInsensitive ? r.toLowerCase() : r
+  }
+
+  private isUnder(child: string, parent: string): boolean {
+    if (child === parent) return true
+    const prefix = parent.endsWith(this.p.sep) ? parent : parent + this.p.sep
+    return child.startsWith(prefix)
+  }
+
+  get(documentFsPath: string): DefinitionIndex {
+    const { dir, recursive } = definitionSearchRoot(documentFsPath, this.p, this.exists)
+    const key = this.norm(dir)
+    const mapKey = `${recursive ? 'r' : 'n'}|${key}`
+    const hit = this.entries.get(mapKey)
+    if (hit) return hit.index
+    this.onBuild(dir, recursive)
+    const index = this.builder(dir, recursive)
+    this.entries.set(mapKey, { key, recursive, index })
+    return index
+  }
+
+  invalidate(changedFsPath: string): void {
+    const changed = this.norm(changedFsPath)
+    for (const [mapKey, e] of this.entries) {
+      const inside = e.recursive
+        ? this.isUnder(changed, e.key)
+        : this.norm(this.p.dirname(changed)) === e.key
+      if (inside || this.isUnder(e.key, changed)) this.entries.delete(mapKey)
+    }
+  }
+
+  /** Drops the cached index for the search root of `documentFsPath`, so the next `get` rescans. */
+  invalidateRootFor(documentFsPath: string): void {
+    const { dir, recursive } = definitionSearchRoot(documentFsPath, this.p, this.exists)
+    this.entries.delete(`${recursive ? 'r' : 'n'}|${this.norm(dir)}`)
+  }
+
+  clear(): void {
+    this.entries.clear()
+  }
+}
+
 /** Classifies every definitionCanonical in the PlanDefinition, keyed by the canonical as written. */
 export function resolvePlanDefinitionTargets(
   planDef: any,
   documentFsPath: string,
-  index?: DefinitionIndex,
+  index?: DefinitionIndex | DefinitionIndexCache,
 ): DefinitionResolutions {
   const out: DefinitionResolutions = {}
   const canonicals = collectDefinitionCanonicals(planDef)
   if (canonicals.length === 0) return out
-  const idx = index ?? definitionIndexFor(documentFsPath)
+  const idx =
+    index instanceof DefinitionIndexCache ? index.get(documentFsPath) : (index ?? definitionIndexFor(documentFsPath))
   for (const canonical of canonicals) {
     out[canonical] = classifyDefinition(canonical, lookupDefinition(idx, canonical))
   }

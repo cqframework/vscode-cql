@@ -97,8 +97,10 @@ highlights its JSON line and opens the CQL drawer.
 - Authors can see which branches create requests and which hand off to sub-plans, and can move
   through a plan hierarchy one level at a time.
 - The canonical-dropping bug in `graphTransform.ts` is fixed.
-- The viewer scans the IG's resources each time a PlanDefinition is opened or changed. For typical
-  IGs this is fast, but caching or file watching may be needed for large ones.
+- The resource index is cached per search root (`DefinitionIndexCache`). It is refreshed by workspace
+  file events (create or delete of any path, so folder moves and deletes count, and change of
+  `.json` files) and whenever a viewer is opened. Changes the file watcher can't see, such as files
+  outside the workspace, appear after reopening the viewer.
 - Targets that live only in FHIR packages (dependencies) show as unresolved.
 - ActivityDefinition and Questionnaire nodes aren't clickable targets yet.
 

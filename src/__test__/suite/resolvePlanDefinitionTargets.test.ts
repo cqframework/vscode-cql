@@ -2,9 +2,12 @@ import { expect } from 'chai';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { wireDefinitionCacheInvalidation } from '../../views/fhirResourceEditor';
 import { findIgRoot } from '../../resolveQuestionnaireValueSets';
 import {
   buildDefinitionIndex,
+  DefinitionIndex,
+  DefinitionIndexCache,
   definitionSearchRoot,
   lookupDefinition,
   resolvePlanDefinitionTargets,
@@ -222,5 +225,214 @@ suite('resolvePlanDefinitionTargets (temp IG)', () => {
       docPath,
     );
     expect(res['http://x/ActivityDefinition/A']).to.deep.equal({ kind: 'activity', unresolved: true });
+  });
+});
+
+/*
+ * DefinitionIndexCache invalidation, per platform. `exists` reports ig.ini at the IG root only.
+ * R = <ig>/input/resources (recursive root).
+ *
+ * | Changed path                     | Expected                                  |
+ * | -------------------------------- | ----------------------------------------- |
+ * | R/plandefinition/New.json        | invalidates (under recursive root)        |
+ * | R                                | invalidates (the root itself)             |
+ * | <ig>/input                       | invalidates (ancestor: folder delete)     |
+ * | <ig>/input/resources2/x.json     | does not (sibling sharing a name prefix)  |
+ * | <ig>/input/cql/x.cql             | does not (unrelated)                      |
+ * | win32: case differs              | invalidates (case-insensitive)            |
+ *
+ * Non-recursive root (no ig.ini): direct child invalidates, grandchild does not.
+ */
+suite('DefinitionIndexCache', () => {
+  const platforms: { name: string; p: path.PlatformPath; ig: string; loose: string; sep: string }[] = [
+    { name: 'posix', p: path.posix, ig: '/ig', loose: '/loose', sep: '/' },
+    { name: 'win32 backslash', p: path.win32, ig: 'C:\\ig', loose: 'C:\\loose', sep: '\\' },
+    { name: 'win32 forward slash', p: path.win32, ig: 'C:/ig', loose: 'C:/loose', sep: '/' },
+  ];
+  const emptyIndex = (): DefinitionIndex => ({ byVersionedUrl: new Map(), byUrl: new Map() });
+
+  for (const { name, p, ig, loose, sep } of platforms) {
+    suite(name, () => {
+      const j = (base: string, ...parts: string[]) => [base, ...parts].join(sep);
+      const exists = (f: string) => p.normalize(f) === p.normalize(p.join(ig, 'ig.ini'));
+      let builds: string[];
+      const make = () =>
+        new DefinitionIndexCache(p, exists, (dir, recursive) => {
+          builds.push(`${dir}|${recursive}`);
+          return emptyIndex();
+        });
+      const doc = j(ig, 'input', 'resources', 'plandefinition', 'PlanDefinition-A.json');
+      const looseDoc = j(loose, 'PlanDefinition-A.json');
+      setup(() => {
+        builds = [];
+      });
+
+      test('a cache hit does not rebuild', () => {
+        const cache = make();
+        const first = cache.get(doc);
+        expect(cache.get(doc)).to.equal(first);
+        expect(builds).to.have.length(1);
+      });
+
+      test('invalidating under or at a recursive root rebuilds', () => {
+        for (const changed of [
+          j(ig, 'input', 'resources', 'plandefinition', 'New.json'),
+          j(ig, 'input', 'resources', 'a', 'b', 'c.json'),
+          j(ig, 'input', 'resources'),
+        ]) {
+          builds = [];
+          const cache = make();
+          cache.get(doc);
+          cache.invalidate(changed);
+          cache.get(doc);
+          expect(builds, changed).to.have.length(2);
+        }
+      });
+
+      test('unrelated and sibling-prefix paths do not invalidate', () => {
+        const cache = make();
+        cache.get(doc);
+        cache.invalidate(j(ig, 'input', 'resources2', 'x.json'));
+        cache.invalidate(j(ig, 'input', 'cql', 'x.cql'));
+        cache.invalidate(j(ig, 'input', 'res'));
+        cache.get(doc);
+        expect(builds).to.have.length(1);
+      });
+
+      test('a folder delete (ancestor of the root) invalidates', () => {
+        for (const changed of [j(ig, 'input'), ig]) {
+          builds = [];
+          const cache = make();
+          cache.get(doc);
+          cache.invalidate(changed);
+          cache.get(doc);
+          expect(builds, changed).to.have.length(2);
+        }
+      });
+
+      test('non-recursive root: direct child invalidates, grandchild does not', () => {
+        const cache = make();
+        cache.get(looseDoc);
+        cache.invalidate(j(loose, 'nested', 'Deep.json'));
+        cache.get(looseDoc);
+        expect(builds).to.have.length(1);
+        cache.invalidate(j(loose, 'Sibling.json'));
+        cache.get(looseDoc);
+        expect(builds).to.have.length(2);
+      });
+
+      test('invalidateRootFor drops the root so the next get rebuilds', () => {
+        const cache = make();
+        cache.get(doc);
+        cache.invalidateRootFor(doc);
+        cache.get(doc);
+        expect(builds).to.have.length(2);
+        cache.get(looseDoc);
+        cache.invalidateRootFor(doc);
+        cache.get(looseDoc);
+        expect(builds).to.have.length(3);
+      });
+
+      test('clear() empties the cache', () => {
+        const cache = make();
+        cache.get(doc);
+        cache.clear();
+        cache.get(doc);
+        expect(builds).to.have.length(2);
+      });
+    });
+  }
+
+  test('win32 comparison is case-insensitive, posix is not', () => {
+    const exists = (f: string) => path.win32.normalize(f) === 'C:\\ig\\ig.ini';
+    let builds = 0;
+    const win = new DefinitionIndexCache(path.win32, exists, () => (builds++, emptyIndex()));
+    win.get('C:\\ig\\input\\resources\\a.json');
+    win.invalidate('c:\\IG\\INPUT\\Resources\\x.json');
+    win.get('C:\\ig\\input\\resources\\a.json');
+    expect(builds).to.equal(2);
+
+    let pbuilds = 0;
+    const posix = new DefinitionIndexCache(path.posix, (f) => f === '/ig/ig.ini', () => (pbuilds++, emptyIndex()));
+    posix.get('/ig/input/resources/a.json');
+    posix.invalidate('/IG/input/resources/x.json');
+    posix.get('/ig/input/resources/a.json');
+    expect(pbuilds).to.equal(1);
+  });
+
+  test('with a real IG, a new definition resolves only after invalidate', () => {
+    const igDir = fs.mkdtempSync(path.join(os.tmpdir(), 'def-cache-'));
+    try {
+      const resources = path.join(igDir, 'input', 'resources');
+      fs.mkdirSync(path.join(resources, 'plandefinition'), { recursive: true });
+      fs.writeFileSync(path.join(igDir, 'ig.ini'), '[IG]\n');
+      const docPath = path.join(resources, 'plandefinition', 'PlanDefinition-A.json');
+      fs.writeFileSync(docPath, JSON.stringify({ resourceType: 'PlanDefinition', url: 'http://x/PlanDefinition/A' }));
+      const planDef = {
+        resourceType: 'PlanDefinition',
+        action: [{ definitionCanonical: 'http://x/ActivityDefinition/New' }],
+      };
+      const cache = new DefinitionIndexCache();
+      const key = 'http://x/ActivityDefinition/New';
+      expect(resolvePlanDefinitionTargets(planDef, docPath, cache)[key].unresolved).to.equal(true);
+
+      const newFile = path.join(resources, 'ActivityDefinition-New.json');
+      fs.writeFileSync(newFile, JSON.stringify({ resourceType: 'ActivityDefinition', url: key }));
+      expect(resolvePlanDefinitionTargets(planDef, docPath, cache)[key].unresolved).to.equal(true);
+
+      cache.invalidate(newFile);
+      expect(resolvePlanDefinitionTargets(planDef, docPath, cache)[key].unresolved).to.equal(false);
+    } finally {
+      fs.rmSync(igDir, { recursive: true, force: true });
+    }
+  });
+});
+
+suite('wireDefinitionCacheInvalidation', () => {
+  const setup = () => {
+    const handlers: Record<string, (uri: { fsPath: string }) => void> = {};
+    const watcher = {
+      onDidCreate: (l: any) => (handlers.create = l),
+      onDidChange: (l: any) => (handlers.change = l),
+      onDidDelete: (l: any) => (handlers.delete = l),
+    };
+    let builds = 0;
+    const cache = new DefinitionIndexCache(
+      path.posix,
+      (f) => f === '/ig/ig.ini',
+      () => (builds++, { byVersionedUrl: new Map(), byUrl: new Map() }),
+    );
+    wireDefinitionCacheInvalidation(watcher, cache);
+    const doc = '/ig/input/resources/plandefinition/A.json';
+    cache.get(doc);
+    return { handlers, cache, doc, builds: () => builds };
+  };
+
+  test('creating a folder under the root invalidates', () => {
+    const t = setup();
+    t.handlers.create({ fsPath: '/ig/input/resources/moved-folder' });
+    t.cache.get(t.doc);
+    expect(t.builds()).to.equal(2);
+  });
+
+  test('changing a non-.json file does not invalidate', () => {
+    const t = setup();
+    t.handlers.change({ fsPath: '/ig/input/resources/notes.txt' });
+    t.cache.get(t.doc);
+    expect(t.builds()).to.equal(1);
+  });
+
+  test('changing a .JSON file invalidates', () => {
+    const t = setup();
+    t.handlers.change({ fsPath: '/ig/input/resources/X.JSON' });
+    t.cache.get(t.doc);
+    expect(t.builds()).to.equal(2);
+  });
+
+  test('deleting a folder that contains the root invalidates', () => {
+    const t = setup();
+    t.handlers.delete({ fsPath: '/ig/input' });
+    t.cache.get(t.doc);
+    expect(t.builds()).to.equal(2);
   });
 });
